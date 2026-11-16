@@ -6,20 +6,22 @@ def search_tickets(conn, user, term):
 
     Customers search their own tickets. Agents search every ticket.
     """
-    # F-01: ``term`` comes from the caller and is formatted into the SQL
-    # text, so a quote in it ends the string and the rest runs as SQL.
+    # F-01 fix: the SQL text is constant and ``term`` travels as a bound
+    # parameter, so SQLite never parses it as SQL, whatever it contains.
+    pattern = f"%{term}%"
     if user.role == "agent":
-        query = (
+        rows = conn.execute(
             "SELECT id, title, body, status FROM tickets "
-            f"WHERE (title LIKE '%{term}%' OR body LIKE '%{term}%') ORDER BY id"
+            "WHERE (title LIKE ? OR body LIKE ?) ORDER BY id",
+            (pattern, pattern),
         )
     else:
-        query = (
+        rows = conn.execute(
             "SELECT id, title, body, status FROM tickets "
-            f"WHERE owner_id = {user.id} "
-            f"AND (title LIKE '%{term}%' OR body LIKE '%{term}%') ORDER BY id"
+            "WHERE owner_id = ? "
+            "AND (title LIKE ? OR body LIKE ?) ORDER BY id",
+            (user.id, pattern, pattern),
         )
-    rows = conn.execute(query)
     return [
         {"id": row[0], "title": row[1], "body": row[2], "status": row[3]}
         for row in rows

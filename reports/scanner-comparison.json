@@ -1,0 +1,240 @@
+{
+  "tools": {
+    "bandit": "1.9.4",
+    "gitleaks": "8.30.1",
+    "trivy": "0.76.2"
+  },
+  "commands": {
+    "bandit": "python -m bandit -r <tree> -f json -q",
+    "gitleaks": "gitleaks dir <tree> --no-banner --redact --report-format json --report-path - --log-level error --exit-code 0",
+    "trivy": "trivy fs --scanners secret --format json --quiet --skip-version-check <tree>"
+  },
+  "control": {
+    "fixture": "a random GitHub-token-shaped string, generated at run time",
+    "gitleaks_flagged": true,
+    "trivy_flagged": true
+  },
+  "summary": {
+    "flaws": 6,
+    "flagged_before_by": {
+      "bandit": 3,
+      "gitleaks": 1,
+      "trivy": 0
+    },
+    "flagged_before_by_any": 4,
+    "missed_by_every_scanner": [
+      "F-03",
+      "F-05"
+    ],
+    "findings_in_vulnerable": 6,
+    "findings_in_fixed": 0,
+    "unattributed": 0
+  },
+  "gate": {
+    "name": "fixed/ has no scanner findings",
+    "passed": true,
+    "unexpected_findings": []
+  },
+  "matrix": [
+    {
+      "id": "F-01",
+      "title": "SQL injection in ticket search",
+      "cwe": "CWE-89",
+      "file": "search.py",
+      "fix_pending": false,
+      "before": {
+        "bandit": [
+          "B608"
+        ],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "after": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "flagged_before": true,
+      "flagged_after": false
+    },
+    {
+      "id": "F-02",
+      "title": "Hardcoded notifier API key",
+      "cwe": "CWE-798",
+      "file": "webhooks.py",
+      "fix_pending": false,
+      "before": {
+        "bandit": [],
+        "gitleaks": [
+          "generic-api-key"
+        ],
+        "trivy": []
+      },
+      "after": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "flagged_before": true,
+      "flagged_after": false
+    },
+    {
+      "id": "F-03",
+      "title": "Any user can read or close any ticket (IDOR)",
+      "cwe": "CWE-639",
+      "file": "tickets.py",
+      "fix_pending": false,
+      "before": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "after": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "flagged_before": false,
+      "flagged_after": false
+    },
+    {
+      "id": "F-04",
+      "title": "Passwords stored as unsalted MD5",
+      "cwe": "CWE-916",
+      "file": "auth.py",
+      "fix_pending": false,
+      "before": {
+        "bandit": [
+          "B324"
+        ],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "after": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "flagged_before": true,
+      "flagged_after": false
+    },
+    {
+      "id": "F-05",
+      "title": "Path traversal in attachment names",
+      "cwe": "CWE-22",
+      "file": "attachments.py",
+      "fix_pending": false,
+      "before": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "after": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "flagged_before": false,
+      "flagged_after": false
+    },
+    {
+      "id": "F-06",
+      "title": "OS command injection in ticket export",
+      "cwe": "CWE-78",
+      "file": "exports.py",
+      "fix_pending": false,
+      "before": {
+        "bandit": [
+          "B404",
+          "B602"
+        ],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "after": {
+        "bandit": [],
+        "gitleaks": [],
+        "trivy": []
+      },
+      "flagged_before": true,
+      "flagged_after": false
+    }
+  ],
+  "findings": {
+    "vulnerable": [
+      {
+        "tool": "bandit",
+        "rule": "B324",
+        "rule_name": "hashlib",
+        "severity": "HIGH",
+        "confidence": "HIGH",
+        "cwe": "CWE-327",
+        "file": "vulnerable/auth.py",
+        "line": 11,
+        "message": "Use of weak MD5 hash for security. Consider usedforsecurity=False",
+        "flaw": "F-04"
+      },
+      {
+        "tool": "bandit",
+        "rule": "B404",
+        "rule_name": "blacklist",
+        "severity": "LOW",
+        "confidence": "HIGH",
+        "cwe": "CWE-78",
+        "file": "vulnerable/exports.py",
+        "line": 4,
+        "message": "Consider possible security implications associated with the subprocess module.",
+        "flaw": "F-06"
+      },
+      {
+        "tool": "bandit",
+        "rule": "B602",
+        "rule_name": "subprocess_popen_with_shell_equals_true",
+        "severity": "HIGH",
+        "confidence": "HIGH",
+        "cwe": "CWE-78",
+        "file": "vulnerable/exports.py",
+        "line": 26,
+        "message": "subprocess call with shell=True identified, security issue.",
+        "flaw": "F-06"
+      },
+      {
+        "tool": "bandit",
+        "rule": "B608",
+        "rule_name": "hardcoded_sql_expressions",
+        "severity": "MEDIUM",
+        "confidence": "LOW",
+        "cwe": "CWE-89",
+        "file": "vulnerable/search.py",
+        "line": 13,
+        "message": "Possible SQL injection vector through string-based query construction.",
+        "flaw": "F-01"
+      },
+      {
+        "tool": "bandit",
+        "rule": "B608",
+        "rule_name": "hardcoded_sql_expressions",
+        "severity": "MEDIUM",
+        "confidence": "LOW",
+        "cwe": "CWE-89",
+        "file": "vulnerable/search.py",
+        "line": 18,
+        "message": "Possible SQL injection vector through string-based query construction.",
+        "flaw": "F-01"
+      },
+      {
+        "tool": "gitleaks",
+        "rule": "generic-api-key",
+        "rule_name": "generic-api-key",
+        "severity": null,
+        "confidence": null,
+        "cwe": null,
+        "file": "vulnerable/webhooks.py",
+        "line": 17,
+        "message": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+        "flaw": "F-02"
+      }
+    ],
+    "fixed": []
+  }
+}

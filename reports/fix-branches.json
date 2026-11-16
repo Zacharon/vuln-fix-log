@@ -1,0 +1,200 @@
+{
+  "summary": {
+    "findings": 6,
+    "branches_ready": 6,
+    "passed": true
+  },
+  "baseline": {
+    "branch": "vulnerable-baseline",
+    "commit": "e491760c89",
+    "problems": []
+  },
+  "branches": [
+    {
+      "id": "F-01",
+      "branch": "fix/01-sql-injection",
+      "pr_title": "Fix F-01: SQL injection in ticket search (CWE-89)",
+      "pr_draft": "docs/pull-requests/01-sql-injection.md",
+      "commit": "e47fb1719c",
+      "subject": "fix(F-01): parameterize the ticket search query",
+      "files_changed": [
+        "docs/pull-requests/01-sql-injection.md",
+        "findings/F-01-sql-injection.md",
+        "fixed/search.py",
+        "pending-fixes/F-01-sql-injection",
+        "tests/test_f01_sql_injection.py"
+      ],
+      "exploits_working_on_fixed_before": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "exploits_working_on_fixed_after": [
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "problems": []
+    },
+    {
+      "id": "F-02",
+      "branch": "fix/02-hardcoded-api-key",
+      "pr_title": "Fix F-02: Hardcoded notifier API key (CWE-798)",
+      "pr_draft": "docs/pull-requests/02-hardcoded-api-key.md",
+      "commit": "93bca8645d",
+      "subject": "fix(F-02): read the notifier API key from the environment",
+      "files_changed": [
+        "docs/pull-requests/02-hardcoded-api-key.md",
+        "findings/F-02-hardcoded-api-key.md",
+        "fixed/webhooks.py",
+        "pending-fixes/F-02-hardcoded-api-key",
+        "tests/test_f02_hardcoded_api_key.py"
+      ],
+      "exploits_working_on_fixed_before": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "exploits_working_on_fixed_after": [
+        "F-01",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "problems": []
+    },
+    {
+      "id": "F-03",
+      "branch": "fix/03-idor-ticket-access",
+      "pr_title": "Fix F-03: Any user can read or close any ticket (IDOR) (CWE-639)",
+      "pr_draft": "docs/pull-requests/03-idor-ticket-access.md",
+      "commit": "6215c42914",
+      "subject": "fix(F-03): check ticket ownership in get_ticket",
+      "files_changed": [
+        "docs/pull-requests/03-idor-ticket-access.md",
+        "findings/F-03-idor-ticket-access.md",
+        "fixed/tickets.py",
+        "pending-fixes/F-03-idor-ticket-access",
+        "tests/test_f03_idor_ticket_access.py"
+      ],
+      "exploits_working_on_fixed_before": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "exploits_working_on_fixed_after": [
+        "F-01",
+        "F-02",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "problems": []
+    },
+    {
+      "id": "F-04",
+      "branch": "fix/04-weak-password-hash",
+      "pr_title": "Fix F-04: Passwords stored as unsalted MD5 (CWE-916)",
+      "pr_draft": "docs/pull-requests/04-weak-password-hash.md",
+      "commit": "c5989e962d",
+      "subject": "fix(F-04): store passwords with salted scrypt",
+      "files_changed": [
+        "docs/pull-requests/04-weak-password-hash.md",
+        "findings/F-04-weak-password-hash.md",
+        "fixed/auth.py",
+        "pending-fixes/F-04-weak-password-hash",
+        "tests/test_f04_weak_password_hash.py"
+      ],
+      "exploits_working_on_fixed_before": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "exploits_working_on_fixed_after": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-05",
+        "F-06"
+      ],
+      "problems": []
+    },
+    {
+      "id": "F-05",
+      "branch": "fix/05-path-traversal",
+      "pr_title": "Fix F-05: Path traversal in attachment names (CWE-22)",
+      "pr_draft": "docs/pull-requests/05-path-traversal.md",
+      "commit": "98afaf7075",
+      "subject": "fix(F-05): confine attachment paths to the ticket folder",
+      "files_changed": [
+        "docs/pull-requests/05-path-traversal.md",
+        "findings/F-05-path-traversal.md",
+        "fixed/attachments.py",
+        "pending-fixes/F-05-path-traversal",
+        "tests/test_f05_path_traversal.py"
+      ],
+      "exploits_working_on_fixed_before": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "exploits_working_on_fixed_after": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-06"
+      ],
+      "problems": []
+    },
+    {
+      "id": "F-06",
+      "branch": "fix/06-command-injection",
+      "pr_title": "Fix F-06: OS command injection in ticket export (CWE-78)",
+      "pr_draft": "docs/pull-requests/06-command-injection.md",
+      "commit": "3620a5e268",
+      "subject": "fix(F-06): build the export archive without a shell",
+      "files_changed": [
+        "docs/pull-requests/06-command-injection.md",
+        "findings/F-06-command-injection.md",
+        "fixed/exports.py",
+        "pending-fixes/F-06-command-injection",
+        "tests/test_f06_command_injection.py"
+      ],
+      "exploits_working_on_fixed_before": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "exploits_working_on_fixed_after": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05"
+      ],
+      "problems": []
+    }
+  ]
+}

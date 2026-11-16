@@ -71,19 +71,33 @@ host to reach other systems. This is the most severe of the six.
 ## The fix
 
 No shell and no child process. The archive is written in-process with the
-`zipfile` module, and the label is limited to characters that are safe in a
-file name:
+`zipfile` module. The label is limited to file-name-safe characters and may
+not be a Windows reserved device name. Only files that really sit in the
+ticket's folder go into the archive. The current code in `fixed/exports.py`:
 
 ```python
-_LABEL = re.compile(r"[A-Za-z0-9_-]{1,64}")
+def _valid_label(label):
+    return bool(_LABEL.fullmatch(label)) and label.upper() not in _RESERVED_DEVICE_NAMES
+
 ...
-if not _LABEL.fullmatch(label):
-    raise InvalidInput("export label may use only letters, digits, _ and -")
+folder = _ticket_dir(storage_dir, ticket.id)   # a symlinked ticket folder is refused
 ...
-with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
-    for name in names:
-        bundle.write(os.path.join(source, name), arcname=f"{ticket.id}/{name}")
+for name in names:
+    resolved = (folder / name).resolve()
+    if resolved.parent != folder:
+        skipped.append((name, "resolves outside the ticket folder"))
+        continue
+    if not resolved.is_file():
+        skipped.append((name, "not a regular file"))
+        continue
+    bundle.write(resolved, arcname=f"{ticket.id}/{name}")
 ```
+
+Skipped entries are not silent. They come back in `ExportResult.skipped` as
+`(name, reason)` pairs, and the log names them, for example
+`added 1 file(s); skipped 1: leak.txt (resolves outside the ticket folder)`.
+The archive is written from the resolved path that was checked, not from the
+original entry.
 
 The cause is that input reached a command interpreter. The fix removes the
 interpreter, so there is nothing left to inject into. That is stronger than
@@ -91,57 +105,72 @@ quoting the label, and stronger than `shell=False` with an argument list,
 which still starts a process and still passes the label to a program that may
 parse it.
 
-The allow-list is a second, separate fix for a second problem: the label
-becomes a file name, so without it `../x` would write the archive outside the
-export folder. `fullmatch` is used on purpose. `match` with `$` would accept a
-trailing newline.
+The label rules are a second, separate fix for a second problem: the label
+becomes a file name. Without the character allow-list, `../x` would write the
+archive outside the export folder. Without the device-name check, `NUL`
+would name the Windows null device, because appending `.zip` does not make
+it an ordinary file there. `fullmatch` is used on purpose. `match` with `$`
+would accept a trailing newline.
 
-A cross-vendor review (GPT-6.1) found two gaps in the first version, now
-closed. First, the allow-list still accepted Windows reserved device names
-(`NUL`, `CON`, `COM1` and so on); appending `.zip` does not make `NUL.zip` an
-ordinary file on Windows, so an exact device basename is now rejected,
-case-insensitively. Second, the export handed every directory entry straight
-to `zipfile.write`, which follows a file symlink, so a planted link in the
-ticket folder would be read and leaked. The export now confines the ticket
-folder the same way the attachment store does (a symlinked ticket directory
-is refused) and skips any entry whose resolved path leaves the folder:
+What the export does with links that already exist on disk:
 
-```python
-for name in names:
-    entry = folder / name
-    if entry.resolve().parent != folder:
-        continue  # a link that points outside the ticket folder
-    bundle.write(entry, arcname=f"{ticket.id}/{name}")
-```
+| On disk | Result |
+|---|---|
+| The ticket folder is a symlink, to anywhere | refused |
+| An entry is a symlink to a file in the same ticket folder | exported under the link's name, with that file's bytes |
+| An entry is a symlink that resolves outside the ticket folder | skipped and reported |
+| An entry is a directory, or a link to one | skipped and reported |
+| An entry is a hard link to a file outside the store | **exported**, see below |
+
+How the fix got here. The first version removed the shell and changed
+nothing about the entries. A cross-vendor review (GPT-6.1) found that it
+accepted device names, and that it passed every entry to `zipfile.write`,
+which follows file symlinks, so a planted link would leak its target. A
+second review round found that skipped entries vanished silently, so a
+partial archive looked complete, and that the code checked `entry.resolve()`
+but then opened the original entry. Each round is a separate commit on the
+fix branch.
 
 See the exact change with `git diff --no-index vulnerable/exports.py fixed/exports.py`.
 
 ## What the fix does not cover
 
+- **Hard links.** As in F-05, a hard link in the ticket folder that points at
+  a file elsewhere on the same volume looks like an ordinary file and is
+  exported. `test_known_limit_a_hard_link_is_exported` shows this happening.
+- **A race between check and use.** Each entry is resolved and checked, and
+  then the resolved path is opened. Someone who can replace that file with a
+  link in the instant between the two could still make `zipfile` follow it.
+  Opening with `O_NOFOLLOW` or from a directory file descriptor would close
+  that. Not done here.
 - The archive is not byte-identical to the old one. The old command also
   stored a `3/` directory entry. The files inside are the same
   (`tests/test_functional.py::test_export_writes_a_zip_of_the_attachments`
   runs against both variants).
-- A symlink is skipped even when it points to a file inside the same ticket
-  folder, so a legitimate in-folder link would be left out of the archive.
-  Attachments are ordinary files here, so nothing is lost in practice.
 - An export with an existing label overwrites the earlier archive. Labels are
   not namespaced per user.
 - There is no limit on archive size.
-- `test_export_module_cannot_start_a_process` checks this one module's
+- `test_guard_export_module_cannot_start_a_process` checks this one module's
   imports. It does not stop someone adding a shell call elsewhere. Bandit
   B602 in CI is the control that watches for that.
+- The symlink tests skip only on a Windows account that cannot create
+  symlinks. On every other platform they are required.
 
 ## Regression test
 
 - `tests/test_exploits.py::test_exploit[F-06-fixed]` runs the exploit against
   `fixed/` and requires it to be refused. `test_exploit[F-06-vulnerable]`
   requires the same exploit to succeed against the old code.
-- `tests/test_f06_command_injection.py` checks more shell payloads, a label
-  that tries to leave the export folder, Windows reserved device names
-  rejected case-insensitively, a refused export writes nothing, that the fixed
-  module imports nothing that can start a process, an attachment symlink that
-  points out of the folder left out of the archive
-  (`test_an_attachment_symlink_out_of_the_folder_is_not_exported`), and a
-  symlinked ticket directory refused. The symlink tests skip only where the
-  OS cannot create symlinks.
+- `tests/test_f06_command_injection.py`:
+  - `test_labels_outside_the_allow_list_are_refused` covers shell payloads,
+    labels that leave the export folder, and the reserved device names in
+    any case. The device-name cases fail on the first version.
+  - Regression tests for the completed fix, which fail on the first version:
+    `test_an_attachment_symlink_out_of_the_folder_is_skipped_and_reported`,
+    `test_a_symlinked_ticket_directory_is_refused_for_export`, and
+    `test_a_directory_in_the_ticket_folder_is_skipped_and_reported`.
+  - Guards: `test_guard_a_name_that_merely_contains_a_device_word_is_still_allowed`,
+    `test_guard_longest_allowed_label_still_exports`,
+    `test_guard_export_module_cannot_start_a_process`, and
+    `test_policy_an_in_folder_symlink_is_exported`.
+  - Known limit: `test_known_limit_a_hard_link_is_exported`.

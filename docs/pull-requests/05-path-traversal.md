@@ -25,7 +25,13 @@ F-05 fixed:      0 of 4 traversal attempts worked; all were refused
 `fixed/attachments.py`: resolve the final path, then require its parent to be
 exactly the ticket's folder. The check is on where the path really lands, not
 on which characters the name contains, so it also covers nested folders,
-backslashes on Windows and symlinks. Read and write share the function.
+backslashes on Windows and file-name symlinks. Read, write and list share the
+check.
+
+A cross-vendor review (GPT-6.1) caught that the first version anchored the
+check on the resolved ticket folder, so a ticket folder that is itself a
+pre-existing symlink would be followed. The anchor is now the expected
+location `storage_root / ticket_id`, and the resolved folder must equal it.
 
 ## How it was verified
 
@@ -34,8 +40,10 @@ backslashes on Windows and symlinks. Read and write share the function.
   case was a strict expected failure. Deleting
   `pending-fixes/F-05-path-traversal` turns it into a required pass.
 - `python -m pytest tests/test_f05_path_traversal.py`: more names for read
-  and write, absolute paths, nothing written outside the store, a symlink
-  pointing out of the folder (skipped where symlinks cannot be created).
+  and write (case and trailing-dot forms on Windows), absolute paths, nothing
+  written outside the store, a file-name symlink and a symlinked ticket
+  directory, each with a negative control on the old code (symlink tests skip
+  only where the OS cannot create symlinks).
 - `python -m pytest`: the whole suite, including the functional test that
   round-trips names with spaces, double dots and a leading dot on both
   variants.
@@ -58,3 +66,5 @@ This is a teaching repository. The flaw was planted on purpose. An AI agent
 (Claude) planted it, wrote the exploit, wrote this fix and wrote this text,
 under the direction of the repository owner. No person has reviewed this
 change yet. All data and keys are synthetic.
+
+Review status: pending. No person has reviewed this change yet. The owner updates this line to `completed` after reviewing (see docs/pull-requests/README.md).

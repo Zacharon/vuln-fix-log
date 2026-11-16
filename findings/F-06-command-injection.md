@@ -96,6 +96,24 @@ becomes a file name, so without it `../x` would write the archive outside the
 export folder. `fullmatch` is used on purpose. `match` with `$` would accept a
 trailing newline.
 
+A cross-vendor review (GPT-6.1) found two gaps in the first version, now
+closed. First, the allow-list still accepted Windows reserved device names
+(`NUL`, `CON`, `COM1` and so on); appending `.zip` does not make `NUL.zip` an
+ordinary file on Windows, so an exact device basename is now rejected,
+case-insensitively. Second, the export handed every directory entry straight
+to `zipfile.write`, which follows a file symlink, so a planted link in the
+ticket folder would be read and leaked. The export now confines the ticket
+folder the same way the attachment store does (a symlinked ticket directory
+is refused) and skips any entry whose resolved path leaves the folder:
+
+```python
+for name in names:
+    entry = folder / name
+    if entry.resolve().parent != folder:
+        continue  # a link that points outside the ticket folder
+    bundle.write(entry, arcname=f"{ticket.id}/{name}")
+```
+
 See the exact change with `git diff --no-index vulnerable/exports.py fixed/exports.py`.
 
 ## What the fix does not cover
@@ -104,6 +122,9 @@ See the exact change with `git diff --no-index vulnerable/exports.py fixed/expor
   stored a `3/` directory entry. The files inside are the same
   (`tests/test_functional.py::test_export_writes_a_zip_of_the_attachments`
   runs against both variants).
+- A symlink is skipped even when it points to a file inside the same ticket
+  folder, so a legitimate in-folder link would be left out of the archive.
+  Attachments are ordinary files here, so nothing is lost in practice.
 - An export with an existing label overwrites the earlier archive. Labels are
   not namespaced per user.
 - There is no limit on archive size.
@@ -117,6 +138,10 @@ See the exact change with `git diff --no-index vulnerable/exports.py fixed/expor
   `fixed/` and requires it to be refused. `test_exploit[F-06-vulnerable]`
   requires the same exploit to succeed against the old code.
 - `tests/test_f06_command_injection.py` checks more shell payloads, a label
-  that tries to leave the export folder, that a refused export writes
-  nothing, and that the fixed module imports nothing that can start a
-  process.
+  that tries to leave the export folder, Windows reserved device names
+  rejected case-insensitively, a refused export writes nothing, that the fixed
+  module imports nothing that can start a process, an attachment symlink that
+  points out of the folder left out of the archive
+  (`test_an_attachment_symlink_out_of_the_folder_is_not_exported`), and a
+  symlinked ticket directory refused. The symlink tests skip only where the
+  OS cannot create symlinks.

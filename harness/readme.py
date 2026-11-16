@@ -71,6 +71,7 @@ def build_block():
         f"- {runner.summary_line(exploits)}",
         *[f"- {line}" for line in scan.summary_lines(scanners)],
         f"- {branches.summary_line(fix_branches)}",
+        f"- {branches.commits_line(fix_branches)}",
         f"- Scanner versions: {versions}.",
         END,
     ]

@@ -10,12 +10,14 @@ or opens anything.
 |---|---|
 | `main` | The finished repository: baseline, all six fix branches merged, then reports and docs. |
 | `vulnerable-baseline` | The commit all fixes start from. `fixed/` is still an exact copy of `vulnerable/` and all six fixes are marked pending in `pending-fixes/`. |
-| `fix/01-sql-injection` to `fix/06-command-injection` | One commit each on top of the baseline: the fix, its regression tests, its write-up and its PR text. |
+| `fix/01-sql-injection` to `fix/06-command-injection` | One or more commits on top of the baseline: the fix, its regression tests, its write-up and its PR text, plus any review follow-ups. `reports/fix-branches.md` lists every commit. |
 
-Each fix branch changes only its own files, so the six pull requests do not
-conflict with each other and can be reviewed or merged in any order.
-`python scripts/check_fix_branches.py` checks all of this, and
-`reports/fix-branches.md` is its committed result.
+Every commit on a fix branch changes only that finding's own files, or only
+the one shared file `tests/test_findings_docs.py`, which must then match
+`main` exactly. So the six pull requests do not conflict with each other and
+can be reviewed or merged in any order; each also shows that one shared test
+file. `python scripts/check_fix_branches.py` checks all of this commit by
+commit, and `reports/fix-branches.md` is its committed result.
 
 The pull requests target `vulnerable-baseline`, not `main`. `main` already
 contains every fix, so a pull request into `main` would show no changes.
@@ -54,11 +56,25 @@ with that output, so the list cannot drift from the branches.
 
 ## Things to know before running them
 
-- **Read the pull request texts first.** Each one carries a `Review status:`
-  line that starts at `pending` and an AI-authorship disclosure. After you
-  review a change, change its `Review status:` to `completed` and add what
-  you checked. The disclosure line stays. The drift test accepts both states,
-  so recording a review does not break CI.
+- **Read the pull request texts first, and record each review on `main`.**
+  Each text ends with an AI-authorship disclosure and one line,
+  `Review status: pending. No person has reviewed this change yet.` After you
+  review a change, replace that whole line in the file on `main` (the file
+  `gh pr create --body-file` reads) with this, filling in all three
+  placeholders:
+
+  ```text
+  Review status: completed. Reviewed by <name> on <YYYY-MM-DD>: <what you checked>.
+  ```
+
+  Leave the disclosure paragraph as it is. `tests/test_findings_docs.py`
+  accepts exactly two forms: `pending` with its sentence, or `completed` with
+  a name, a date and what was checked, and no pending sentence anywhere. It
+  applies this documented edit to every PR text and requires the result to
+  pass. If the pull request is already open, paste the same line into its
+  description. Leave the copies on the fix branches alone: they are the text
+  as proposed and stay `pending`, and changing them would also mean
+  regenerating the branch report.
 - **The planted key is in the push.** `vulnerable/webhooks.py` contains the
   synthetic key on purpose. It has a made-up prefix and matches no provider
   format in GitHub's documented push-protection patterns, so the push is

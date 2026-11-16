@@ -90,7 +90,7 @@ write-ups.
 ```mermaid
 flowchart TD
     A["Find<br/>scanner output or code reading"] --> B["Prove<br/>exploits/fNN_*.py succeeds on vulnerable/"]
-    B --> C["Fix the cause<br/>one module in fixed/, one branch, one commit"]
+    B --> C["Fix the cause<br/>one module in fixed/, one branch"]
     C --> D["Verify<br/>same exploit is refused by fixed/"]
     D --> E["Keep it fixed<br/>tests/test_exploits.py and tests/test_fNN_*.py in CI"]
     D --> F["Check the claim can fail<br/>negative controls"]
@@ -128,7 +128,7 @@ three ways to see a fix:
 
 ```bash
 git diff --no-index vulnerable/search.py fixed/search.py     # before and after, side by side
-git show fix/01-sql-injection                                # the fix as one commit with its tests
+git log -p vulnerable-baseline..fix/01-sql-injection         # the fix commit by commit, with its tests
 git diff vulnerable-baseline fix/01-sql-injection --stat     # exactly which files it touched
 ```
 
@@ -149,16 +149,18 @@ addresses the cause, what the fix does not cover, and the regression tests.
 
 ## One pull request per fix
 
-Each fix is also a branch with one commit on top of `vulnerable-baseline`,
-ready to open as its own pull request. The pull request texts are committed
+Each fix is also a branch off `vulnerable-baseline`, ready to open as its
+own pull request. The generated summary under Findings gives each branch's
+commit count. The pull request texts are committed
 in [docs/pull-requests/](docs/pull-requests/), and
 [docs/pull-requests/README.md](docs/pull-requests/README.md) has the commands
 to push the branches and open them. None of that has been run.
 
 `python scripts/check_fix_branches.py` extracts each branch from git, runs
 that branch's own `demo.py`, and requires that the branch refuses its own
-exploit while the other five still work. That is how "one fix per branch" is
-checked instead of asserted.
+exploit while the other five still work. It also checks every commit on the
+branch on its own, so a change smuggled in and reverted later is still
+caught. That is how "one fix per branch" is checked instead of asserted.
 
 ## Checks that can fail
 
@@ -171,7 +173,8 @@ control in the test suite:
 | `fixed/` has no scanner findings | The gate is fed the findings from `vulnerable/` and must reject them (`test_negative_control_gate_fails_on_the_vulnerable_tree`) |
 | Trivy and gitleaks report nothing in `fixed/` | Both must flag a provider-shaped token generated at run time (`test_negative_control_secret_scanners_fire_on_a_provider_shaped_token`) |
 | Committed reports are current | An edited report must be detected (`test_negative_control_a_stale_report_is_detected`) |
-| Each branch fixes exactly one flaw | Every wrong branch shape the check knows must be reported (`test_negative_control_each_way_a_branch_can_be_wrong_is_reported`) |
+| Each branch fixes exactly one flaw | Every wrong branch shape the check knows must be reported (`test_negative_control_each_way_a_branch_can_be_wrong_is_reported`), including a real branch that changes a file and then reverts it (`test_negative_control_a_change_and_its_revert_is_rejected_on_a_real_branch`) |
+| Recording a review keeps CI green, and only a valid one does | Each malformed review-status line must be rejected (`test_negative_control_a_bad_review_status_is_rejected`) |
 | `demo.py` exits 0 only when results are as expected | A flipped result must give exit code 1 (`test_negative_control_demo_exits_1_when_an_exploit_gets_through`) |
 
 ## CI

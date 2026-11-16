@@ -4,8 +4,11 @@ Layout this verifies:
 
 - ``vulnerable-baseline``: the commit where fixed/ is still a copy of
   vulnerable/ and all six fixes are pending.
-- ``fix/NN-slug``: one branch per finding, exactly one commit on top of the
-  baseline, touching only that finding's five paths (see Finding.fix_paths).
+- ``fix/NN-slug``: one branch per finding, one or more commits on top of the
+  baseline. Every commit is checked on its own, not only the final diff, so a
+  change that a later commit reverts cannot slip through. A commit may change
+  only that finding's five paths (see Finding.fix_paths), or only the shared
+  paths in SHARED_BRANCH_PATHS, whose content must then match main exactly.
 - ``main``: the baseline plus all six branches merged, then docs and reports.
 
 For each branch the tree is extracted from git into a temporary directory
@@ -27,15 +30,21 @@ from .textio import REPO_ROOT, markdown_table, text_table
 
 PUBLISH_DOC = "docs/pull-requests/README.md"
 
+# Files every fix branch carries a copy of and may update, but only in a
+# commit of their own and only to the exact content they have on main. The
+# PR-text test is the one such file: each branch's PR text is checked by the
+# branch's own copy of it.
+SHARED_BRANCH_PATHS = frozenset({"tests/test_findings_docs.py"})
+
 
 class GitError(Exception):
     """git is missing, or this is not a clone with the expected history."""
 
 
-def git(*args, binary=False):
+def git(*args, binary=False, cwd=REPO_ROOT):
     try:
         completed = subprocess.run(
-            ["git", *args], cwd=REPO_ROOT, capture_output=True, check=False
+            ["git", *args], cwd=cwd, capture_output=True, check=False
         )
     except FileNotFoundError:
         raise GitError("git is not installed or not on PATH") from None
@@ -61,6 +70,41 @@ def is_ancestor(older, newer):
     except GitError:
         return False
     return True
+
+
+def branch_commits(base, tip, cwd=REPO_ROOT):
+    """Every commit in base..tip, oldest first, with the paths it changes."""
+    shas = git("rev-list", "--reverse", f"{base}..{tip}", cwd=cwd).split()
+    return [
+        {
+            "commit": sha[:10],
+            "subject": git("log", "-1", "--format=%s", sha, cwd=cwd),
+            "paths": sorted(
+                git("diff-tree", "--no-commit-id", "--name-only", "-r", sha, cwd=cwd)
+                .splitlines()
+            ),
+        }
+        for sha in shas
+    ]
+
+
+def final_diff(base, tip, cwd=REPO_ROOT):
+    return sorted(git("diff", "--name-only", base, tip, cwd=cwd).splitlines())
+
+
+def shared_mismatches(tip, changed, against="HEAD", cwd=REPO_ROOT):
+    """Shared paths the branch changed whose content differs from ``against``."""
+    differ = []
+    for path in sorted(SHARED_BRANCH_PATHS & set(changed)):
+        try:
+            same = git("show", f"{tip}:{path}", binary=True, cwd=cwd) == git(
+                "show", f"{against}:{path}", binary=True, cwd=cwd
+            )
+        except GitError:
+            same = False
+        if not same:
+            differ.append(path)
+    return differ
 
 
 def demo_in_tree(commit):
@@ -116,12 +160,27 @@ def evaluate(finding, facts, all_ids):
         problems.append("the branch must contain no merge commits")
     if not facts["branched_from_baseline"]:
         problems.append(f"the branch must start from {BASELINE_BRANCH}")
-    bad = [s for s in facts["subjects"] if not s.startswith(f"fix({finding.id})")]
+    commits = facts["commits"]
+    bad = [c["subject"] for c in commits if not c["subject"].startswith(f"fix({finding.id})")]
     if bad:
         problems.append(
             f"every commit subject must start with fix({finding.id}); got {bad}"
         )
-    changed = set(facts["files_changed"])
+    allowed = finding.fix_paths | SHARED_BRANCH_PATHS
+    for entry in commits:
+        paths = set(entry["paths"])
+        outside = sorted(paths - allowed)
+        if outside:
+            problems.append(
+                f"commit {entry['commit']} changes paths outside this finding: {outside}"
+            )
+        if paths & SHARED_BRANCH_PATHS and paths - SHARED_BRANCH_PATHS:
+            problems.append(
+                f"commit {entry['commit']} mixes a shared file with this finding's paths"
+            )
+    if facts["shared_mismatch"]:
+        problems.append(f"shared files must match main exactly: {facts['shared_mismatch']}")
+    changed = set(facts["files_changed"]) - SHARED_BRANCH_PATHS
     if changed != finding.fix_paths:
         extra = sorted(changed - finding.fix_paths)
         missing = sorted(finding.fix_paths - changed)
@@ -166,14 +225,14 @@ def verify(run_tests=False):
         if commit is not None and baseline_ref is not None:
             rng = f"{baseline_ref}..{commit}"
             exit_code, after = demo(commit)
+            changed = final_diff(baseline_ref, commit)
             facts.update(
                 subject=git("log", "-1", "--format=%s", commit),
-                subjects=git("log", "--format=%s", rng).splitlines(),
+                commits=branch_commits(baseline_ref, commit),
                 merge_count=len(git("rev-list", "--merges", rng).splitlines()),
                 branched_from_baseline=is_ancestor(baseline_ref, commit),
-                files_changed=sorted(
-                    git("diff", "--name-only", baseline_ref, commit).splitlines()
-                ),
+                files_changed=changed,
+                shared_mismatch=shared_mismatches(commit, changed),
                 demo_exit=exit_code,
                 before=baseline_before,
                 after=exploited_on_fixed(after),
@@ -190,6 +249,7 @@ def verify(run_tests=False):
             "pr_draft": finding.pr_draft,
             "commit": commit[:10] if commit else None,
             "subject": facts.get("subject"),
+            "commits": facts.get("commits", []),
             "files_changed": facts.get("files_changed", []),
             "exploits_working_on_fixed_before": facts.get("before", []),
             "exploits_working_on_fixed_after": facts.get("after", []),
@@ -263,6 +323,16 @@ def summary_line(document):
     )
 
 
+def commits_line(document):
+    counts = ", ".join(
+        f"{entry['id']} {len(entry.get('commits', []))}" for entry in document["branches"]
+    )
+    return (
+        f"Commits per fix branch: {counts}. Each commit is checked on its own "
+        "(see reports/fix-branches.md)."
+    )
+
+
 def _problem_lines(document):
     lines = [f"baseline: {problem}" for problem in document["baseline"]["problems"]]
     for entry in document["branches"]:
@@ -271,7 +341,8 @@ def _problem_lines(document):
 
 
 def to_text(document):
-    headers = ["ID", "Branch", "Commit", "Refused after fix", "Still exploitable", "Status"]
+    headers = ["ID", "Branch", "Tip", "Commits", "Refused after fix",
+               "Still exploitable", "Status"]
     all_ids = [entry["id"] for entry in document["branches"]]
     rows = []
     for entry in document["branches"]:
@@ -279,7 +350,8 @@ def to_text(document):
         refused = [fid for fid in all_ids if fid not in after] if entry["commit"] else []
         rows.append(
             [entry["id"], entry["branch"], entry["commit"] or "missing",
-             ", ".join(refused) or "-", str(len(after)), _status(entry)]
+             str(len(entry.get("commits", []))), ", ".join(refused) or "-",
+             str(len(after)), _status(entry)]
         )
     lines = [text_table(headers, rows), ""]
     tested = [entry for entry in document["branches"] if "tests" in entry]
@@ -295,14 +367,21 @@ def to_text(document):
 def to_markdown(document):
     all_ids = [entry["id"] for entry in document["branches"]]
     rows = []
+    commit_rows = []
     for entry in document["branches"]:
         after = entry["exploits_working_on_fixed_after"]
         refused = [fid for fid in all_ids if fid not in after]
+        for item in entry.get("commits", []):
+            commit_rows.append(
+                [f"`{entry['branch']}`", f"`{item['commit']}`", item["subject"],
+                 ", ".join(f"`{path}`" for path in item["paths"])]
+            )
         rows.append(
             [
                 entry["id"],
                 f"`{entry['branch']}`",
                 f"`{entry['commit']}`",
+                str(len(entry.get("commits", []))),
                 f"{len(entry['exploits_working_on_fixed_before'])} of {len(all_ids)}",
                 ", ".join(refused) or "none",
                 ", ".join(after) or "none",
@@ -318,14 +397,23 @@ def to_markdown(document):
             "",
             summary_line(document),
             "",
-            "Each branch is one commit on top of the baseline. The exploit columns",
-            "come from running that commit's own `demo.py` in a clean extract.",
+            commits_line(document),
+            "",
+            "Each branch is one or more commits on top of the baseline. Every commit",
+            "is checked on its own, not only the branch's final diff: it may change",
+            "only that finding's paths, or only the shared PR-text test, which must",
+            "then match `main` exactly. The exploit columns come from running the",
+            "branch tip's own `demo.py` in a clean extract.",
             "",
             markdown_table(
-                ["ID", "Branch", "Commit", "Exploits working on `fixed/` before",
+                ["ID", "Branch", "Tip", "Commits", "Exploits working on `fixed/` before",
                  "Refused after", "Still working after", "PR text", "Status"],
                 rows,
             ),
+            "",
+            "## Every commit on every fix branch",
+            "",
+            markdown_table(["Branch", "Commit", "Subject", "Paths it changes"], commit_rows),
             "",
             *[f"- PROBLEM {line}" for line in _problem_lines(document)],
             "",

@@ -57,7 +57,7 @@ this branch by design.
 
 This is a teaching repository. The flaw was planted on purpose. An AI agent
 (Claude) planted it, wrote the exploit, wrote this fix and wrote this text,
-under the direction of the repository owner. No person has reviewed this
-change yet. All data and keys are synthetic.
+under the direction of the repository owner. All data and keys are
+synthetic.
 
-Review status: pending. No person has reviewed this change yet. The owner updates this line to `completed` after reviewing (see docs/pull-requests/README.md).
+Review status: pending. No person has reviewed this change yet.

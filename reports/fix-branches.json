@@ -139,8 +139,8 @@
       "branch": "fix/05-path-traversal",
       "pr_title": "Fix F-05: Path traversal in attachment names (CWE-22)",
       "pr_draft": "docs/pull-requests/05-path-traversal.md",
-      "commit": "98afaf7075",
-      "subject": "fix(F-05): confine attachment paths to the ticket folder",
+      "commit": "5ae4f720ba",
+      "subject": "fix(F-05): anchor confinement on the expected folder and refuse symlinks",
       "files_changed": [
         "docs/pull-requests/05-path-traversal.md",
         "findings/F-05-path-traversal.md",
@@ -170,8 +170,8 @@
       "branch": "fix/06-command-injection",
       "pr_title": "Fix F-06: OS command injection in ticket export (CWE-78)",
       "pr_draft": "docs/pull-requests/06-command-injection.md",
-      "commit": "3620a5e268",
-      "subject": "fix(F-06): build the export archive without a shell",
+      "commit": "17c3fb9e18",
+      "subject": "fix(F-06): reject device-name labels and skip escaping symlinks",
       "files_changed": [
         "docs/pull-requests/06-command-injection.md",
         "findings/F-06-command-injection.md",

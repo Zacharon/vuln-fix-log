@@ -13,5 +13,5 @@ come from running that commit's own `demo.py` in a clean extract.
 | F-02 | `fix/02-hardcoded-api-key` | `93bca8645d` | 6 of 6 | F-02 | F-01, F-03, F-04, F-05, F-06 | `docs/pull-requests/02-hardcoded-api-key.md` | ready |
 | F-03 | `fix/03-idor-ticket-access` | `6215c42914` | 6 of 6 | F-03 | F-01, F-02, F-04, F-05, F-06 | `docs/pull-requests/03-idor-ticket-access.md` | ready |
 | F-04 | `fix/04-weak-password-hash` | `c5989e962d` | 6 of 6 | F-04 | F-01, F-02, F-03, F-05, F-06 | `docs/pull-requests/04-weak-password-hash.md` | ready |
-| F-05 | `fix/05-path-traversal` | `98afaf7075` | 6 of 6 | F-05 | F-01, F-02, F-03, F-04, F-06 | `docs/pull-requests/05-path-traversal.md` | ready |
-| F-06 | `fix/06-command-injection` | `3620a5e268` | 6 of 6 | F-06 | F-01, F-02, F-03, F-04, F-05 | `docs/pull-requests/06-command-injection.md` | ready |
+| F-05 | `fix/05-path-traversal` | `5ae4f720ba` | 6 of 6 | F-05 | F-01, F-02, F-03, F-04, F-06 | `docs/pull-requests/05-path-traversal.md` | ready |
+| F-06 | `fix/06-command-injection` | `17c3fb9e18` | 6 of 6 | F-06 | F-01, F-02, F-03, F-04, F-05 | `docs/pull-requests/06-command-injection.md` | ready |

@@ -1,15 +1,21 @@
 """Files attached to a ticket, stored at <storage_dir>/<ticket id>/<name>."""
 
 import os
+from pathlib import Path
 
-from .errors import NotFound
+from .errors import InvalidInput, NotFound
 from .tickets import get_ticket
 
 
 def _attachment_path(storage_dir, ticket_id, filename):
-    # F-05: ``filename`` comes from the caller and is joined unchecked, so
-    # "../" segments or an absolute path leave the ticket's folder.
-    return os.path.join(storage_dir, str(ticket_id), filename)
+    # F-05 fix: resolve the final path, then require it to sit directly
+    # inside the ticket's folder. The check is on where the path really
+    # lands, not on which characters the name contains.
+    folder = (Path(storage_dir) / str(ticket_id)).resolve()
+    candidate = (folder / filename).resolve()
+    if candidate.parent != folder:
+        raise InvalidInput("attachment name must be a plain file name")
+    return str(candidate)
 
 
 def save_attachment(conn, user, ticket_id, filename, data, storage_dir):

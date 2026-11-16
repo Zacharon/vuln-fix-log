@@ -1,0 +1,105 @@
+name: ci
+
+# Runs on main, on the vulnerable baseline and on every fix branch, so each
+# pull request shows its own result. On a branch where fixes are still
+# pending, the scripts check that branch's expectations and skip the
+# comparisons with committed reports (those exist only on main).
+
+on:
+  push:
+    branches:
+      - main
+      - vulnerable-baseline
+      - "fix/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - name: Check out with full history and all branches
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install pinned, hash-checked dependencies
+        run: python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Run the tests
+        run: python -m pytest
+
+      - name: Run every exploit against both variants
+        run: python demo.py --check
+
+  scan:
+    name: scanners and gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Scanner tests fail instead of skipping when a scanner is missing.
+      REQUIRE_SCANNERS: "1"
+    steps:
+      - name: Check out with full history and all branches
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install pinned, hash-checked dependencies
+        run: python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Install gitleaks and Trivy (pinned versions, checksums verified)
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          TRIVY_VERSION: "0.76.2"
+          TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: "Gate: findings expected in vulnerable/, none allowed in fixed/"
+        run: python scripts/scan_compare.py --check
+
+      - name: Scanner gate tests and their negative controls
+        run: python -m pytest tests/test_scanner_gate.py
+
+      - name: Every finding has a fix branch that fixes exactly one flaw
+        run: python scripts/check_fix_branches.py --check
+
+      - name: README table matches the committed reports
+        run: python scripts/build_readme.py --check

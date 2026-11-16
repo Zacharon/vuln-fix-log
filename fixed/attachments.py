@@ -8,14 +8,11 @@ from .tickets import get_ticket
 
 
 def _ticket_dir(storage_dir, ticket_id):
-    # F-05 fix, completed after cross-vendor review: the ticket folder must be
-    # a real directory whose name is the ticket id directly under the resolved
-    # storage root. Resolve the parent first, then compare the final location
-    # with where it is expected to be. If the ticket folder is itself a
-    # symlink to another ticket's folder, its resolved path differs from the
-    # expected one and it is refused, so a pre-planted linked directory cannot
-    # stand in for a real one. The first fix trusted the resolved folder and
-    # missed this.
+    """The ticket's folder, which must be a real directory at its expected place.
+
+    F-05 fix. The expected place is <resolved storage root>/<ticket id>. A
+    folder that is itself a symlink resolves somewhere else and is refused.
+    """
     root = Path(storage_dir).resolve()
     expected = root / str(ticket_id)
     if expected.resolve() != expected:
@@ -24,9 +21,13 @@ def _ticket_dir(storage_dir, ticket_id):
 
 
 def _attachment_path(storage_dir, ticket_id, filename):
-    # Resolve the final path, then require it to sit directly inside the
-    # ticket's real folder. The check is on where the path really lands, so a
-    # file name that is itself a symlink out of the folder is refused too.
+    """Resolve <ticket folder>/<filename> and require it to stay in the folder.
+
+    The check is on where the path really lands, not on which characters the
+    name contains. A file name that is a symlink to a file in the same folder
+    resolves inside it and is allowed. One that resolves anywhere else is
+    refused. A hard link cannot be told apart from an ordinary file and passes.
+    """
     folder = _ticket_dir(storage_dir, ticket_id)
     candidate = (folder / filename).resolve()
     if candidate.parent != folder:
@@ -36,7 +37,9 @@ def _attachment_path(storage_dir, ticket_id, filename):
 
 def save_attachment(conn, user, ticket_id, filename, data, storage_dir):
     ticket = get_ticket(conn, user, ticket_id)
-    os.makedirs(os.path.join(storage_dir, str(ticket.id)), exist_ok=True)
+    # Check the folder before creating it, so nothing is created through a
+    # path that has not been validated.
+    _ticket_dir(storage_dir, ticket.id).mkdir(parents=True, exist_ok=True)
     path = _attachment_path(storage_dir, ticket.id, filename)
     with open(path, "wb") as handle:
         handle.write(data)

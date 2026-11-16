@@ -22,49 +22,50 @@ F-05 fixed:      0 of 4 traversal attempts worked; all were refused
 
 ## The fix
 
-`fixed/attachments.py`: resolve the final path, then require its parent to be
-exactly the ticket's folder. The check is on where the path really lands, not
-on which characters the name contains, so it also covers nested folders,
-backslashes on Windows and file-name symlinks. Read, write and list share the
-check.
+`fixed/attachments.py`: the ticket's folder must be a real directory at its
+expected place, `storage_root / ticket_id`, and the attachment's resolved
+path must sit directly inside it. The check is on where the path really
+lands, not on which characters the name contains. Read, write and list all go
+through it, and `save` checks the folder before creating it.
 
-A cross-vendor review (GPT-6.1) caught that the first version anchored the
-check on the resolved ticket folder, so a ticket folder that is itself a
-pre-existing symlink would be followed. The anchor is now the expected
-location `storage_root / ticket_id`, and the resolved folder must equal it.
+Link policy: a symlinked ticket folder is refused. A file-name symlink to a
+file in the same folder is allowed. One that resolves anywhere else is
+refused. A hard link is not detected (see below).
+
+History: the first version anchored the check on the resolved folder, which
+a symlinked ticket folder moves. A cross-vendor review (GPT-6.1) caught that,
+and a second round asked for `save` to check the folder before creating it.
+Each round is a separate commit on this branch.
 
 ## How it was verified
 
 - `python -m pytest tests/test_exploits.py -k F-05`: the exploit succeeds on
-  `vulnerable/` and is refused by `fixed/`. Before this commit the `fixed`
-  case was a strict expected failure. Deleting
-  `pending-fixes/F-05-path-traversal` turns it into a required pass.
-- `python -m pytest tests/test_f05_path_traversal.py`: more names for read
-  and write (case and trailing-dot forms on Windows), absolute paths, nothing
-  written outside the store, a file-name symlink and a symlinked ticket
-  directory, each with a negative control on the old code (symlink tests skip
-  only where the OS cannot create symlinks).
-- `python -m pytest`: the whole suite, including the functional test that
-  round-trips names with spaces, double dots and a leading dot on both
-  variants.
+  `vulnerable/` and is refused by `fixed/`.
+- `python -m pytest tests/test_f05_path_traversal.py`: regression tests for
+  the completed fix (a symlinked ticket folder, a dangling folder link on
+  save), guards for traversal names, absolute paths and file symlinks, a
+  negative control on the old code, and the hard-link limit. The symlink
+  tests skip only on a Windows account that cannot create symlinks.
+- `python -m pytest`: the whole suite.
 - `python scripts/scan_compare.py`: no scanner reported this flaw before the
   fix and none reports anything after. The tests are the only evidence here.
-- `python scripts/check_fix_branches.py` on `main` checks that this branch
-  refuses F-05 and leaves the other five exploits working.
+- `python scripts/check_fix_branches.py` on `main` checks each commit on this
+  branch on its own, that the branch refuses F-05, and that the other five
+  exploits still work.
 - Not yet run on GitHub. CI runs when this branch is pushed.
 
 ## What this does not cover
 
-There is a short gap between the check and the open (a race with someone who
-can create symlinks in the folder). Any single file name is accepted,
-including odd ones. No size or type limits. The other five planted flaws are
-still present on this branch by design.
+Hard links pass the check. There is a short race between the check and the
+open. Any single file name is accepted, including odd ones. No size or type
+limits. The other five planted flaws are still present on this branch by
+design.
 
 ## Who did this
 
 This is a teaching repository. The flaw was planted on purpose. An AI agent
 (Claude) planted it, wrote the exploit, wrote this fix and wrote this text,
-under the direction of the repository owner. No person has reviewed this
-change yet. All data and keys are synthetic.
+under the direction of the repository owner. All data and keys are
+synthetic.
 
-Review status: pending. No person has reviewed this change yet. The owner updates this line to `completed` after reviewing (see docs/pull-requests/README.md).
+Review status: pending. No person has reviewed this change yet.

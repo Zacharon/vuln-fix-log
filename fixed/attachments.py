@@ -7,11 +7,27 @@ from .errors import InvalidInput, NotFound
 from .tickets import get_ticket
 
 
+def _ticket_dir(storage_dir, ticket_id):
+    # F-05 fix, completed after cross-vendor review: the ticket folder must be
+    # a real directory whose name is the ticket id directly under the resolved
+    # storage root. Resolve the parent first, then compare the final location
+    # with where it is expected to be. If the ticket folder is itself a
+    # symlink to another ticket's folder, its resolved path differs from the
+    # expected one and it is refused, so a pre-planted linked directory cannot
+    # stand in for a real one. The first fix trusted the resolved folder and
+    # missed this.
+    root = Path(storage_dir).resolve()
+    expected = root / str(ticket_id)
+    if expected.resolve() != expected:
+        raise InvalidInput("ticket storage folder must be a real directory in the store")
+    return expected
+
+
 def _attachment_path(storage_dir, ticket_id, filename):
-    # F-05 fix: resolve the final path, then require it to sit directly
-    # inside the ticket's folder. The check is on where the path really
-    # lands, not on which characters the name contains.
-    folder = (Path(storage_dir) / str(ticket_id)).resolve()
+    # Resolve the final path, then require it to sit directly inside the
+    # ticket's real folder. The check is on where the path really lands, so a
+    # file name that is itself a symlink out of the folder is refused too.
+    folder = _ticket_dir(storage_dir, ticket_id)
     candidate = (folder / filename).resolve()
     if candidate.parent != folder:
         raise InvalidInput("attachment name must be a plain file name")
@@ -39,7 +55,7 @@ def read_attachment(conn, user, ticket_id, filename, storage_dir):
 
 def list_attachments(conn, user, ticket_id, storage_dir):
     ticket = get_ticket(conn, user, ticket_id)
-    folder = os.path.join(storage_dir, str(ticket.id))
-    if not os.path.isdir(folder):
+    folder = _ticket_dir(storage_dir, ticket.id)
+    if not folder.is_dir():
         return []
     return sorted(os.listdir(folder))

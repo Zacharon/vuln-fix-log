@@ -12,9 +12,8 @@ from .tickets import get_ticket
 # The label becomes a file name, so it is limited to characters that are safe
 # in one on every platform.
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,64}")
-# Windows reserved device basenames. "NUL.zip" still names the device, so a
-# label that is one of these is rejected even though it matches _LABEL. Caught
-# after cross-vendor review; the first fix allowed these.
+# Windows reserved device basenames. "NUL.zip" still names the device there,
+# so a label that is exactly one of these is rejected whatever its case.
 _RESERVED_DEVICE_NAMES = (
     {"CON", "PRN", "AUX", "NUL"}
     | {f"COM{digit}" for digit in "123456789"}
@@ -26,6 +25,9 @@ _RESERVED_DEVICE_NAMES = (
 class ExportResult:
     archive: str
     log: str
+    # (name, reason) for every entry left out of the archive. A partial
+    # archive is never reported as a plain success.
+    skipped: tuple = ()
 
 
 def _valid_label(label):
@@ -33,12 +35,11 @@ def _valid_label(label):
 
 
 def _ticket_dir(storage_dir, ticket_id):
-    # F-06 fix, completed after cross-vendor review: confine the export to a
-    # real ticket folder directly under the storage root, the same rule the
-    # fixed attachment store applies, so a symlinked ticket directory is
-    # refused instead of exported. The logic is duplicated rather than shared,
-    # because this fix lands on its own branch where the attachment store is
-    # still the vulnerable copy.
+    # The same rule as the fixed attachment store: the ticket folder must be a
+    # real directory at <resolved storage root>/<ticket id>, so a symlinked
+    # ticket folder is refused. Duplicated rather than shared, because this fix
+    # lands on its own branch, where the attachment store is still the
+    # vulnerable copy.
     root = Path(storage_dir).resolve()
     expected = root / str(ticket_id)
     if expected.resolve() != expected:
@@ -60,13 +61,23 @@ def export_ticket(conn, user, ticket_id, label, storage_dir, export_dir):
     # zipfile module in this process, so no text is parsed as a command.
     names = sorted(os.listdir(folder)) if folder.is_dir() else []
     added = 0
+    skipped = []
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for name in names:
-            entry = folder / name
-            # zipfile follows a file symlink, so an entry whose real path
-            # leaves the ticket folder is skipped instead of being leaked.
-            if entry.resolve().parent != folder:
+            # zipfile follows a file symlink, so each entry is resolved first.
+            resolved = (folder / name).resolve()
+            if resolved.parent != folder:
+                skipped.append((name, "resolves outside the ticket folder"))
                 continue
-            bundle.write(entry, arcname=f"{ticket.id}/{name}")
+            if not resolved.is_file():
+                skipped.append((name, "not a regular file"))
+                continue
+            # Archive the path that was checked, not the original entry.
+            bundle.write(resolved, arcname=f"{ticket.id}/{name}")
             added += 1
-    return ExportResult(archive=archive, log=f"added {added} file(s)")
+    log = f"added {added} file(s)"
+    if skipped:
+        log += f"; skipped {len(skipped)}: " + ", ".join(
+            f"{name} ({reason})" for name, reason in skipped
+        )
+    return ExportResult(archive=archive, log=log, skipped=tuple(skipped))

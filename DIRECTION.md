@@ -209,6 +209,49 @@ Real failures from the build, in the order they happened.
     temporary directory, both removed. The check was rerun from a script
     file with a guarded temporary directory.
 
+### Round 2: caught by cross-vendor review
+
+An independent review by a different vendor's model (GPT-6.1) read the fixed
+code and returned three findings. All three were real, confirmed here by
+static reading before fixing. Each was completed with a follow-up commit on
+its own fix branch, then merged into `main` again; the first incomplete fix
+and the review-driven follow-up are both kept in the history on purpose.
+
+13. **Path confinement was incomplete for pre-existing symlinks (F-05).** The
+    first fix anchored the check on `(storage / ticket_id).resolve()`. If the
+    ticket folder is itself a symlink to another ticket's folder, resolving it
+    moves the anchor to the target, so an ordinary file name passes. The
+    anchor is now the expected location `storage_root / ticket_id`, and the
+    resolved folder must equal it. `read`, `save` and `list` all go through
+    the check. New tests:
+    `tests/test_f05_path_traversal.py::test_a_symlinked_ticket_directory_is_refused_for_reads`
+    and `::test_a_file_symlink_that_points_out_of_the_folder_is_refused`, each
+    with a negative control on the old code. Before: a linked ticket directory
+    was followed and its files read. After: refused with `InvalidInput`.
+14. **The export followed file symlinks and accepted device-name labels
+    (F-06).** `export_ticket` handed every directory entry to `zipfile.write`,
+    which follows a file symlink, so a planted link in the ticket folder would
+    be read and leaked; and the label allow-list accepted Windows reserved
+    device names such as `NUL`, which `.zip` does not make ordinary. The
+    export now confines the ticket folder the same way and skips any entry
+    whose resolved path leaves it, and an exact device basename is rejected
+    case-insensitively. New tests:
+    `tests/test_f06_command_injection.py::test_an_attachment_symlink_out_of_the_folder_is_not_exported`,
+    `::test_a_symlinked_ticket_directory_is_refused_for_export`, and the
+    reserved names added to `test_labels_outside_the_allow_list_are_refused`.
+    Before: the linked file was exported and device-name labels were accepted.
+    After: the link is skipped and device names are refused.
+15. **Recording a review would have broken CI (finding 3).**
+    `tests/test_findings_docs.py` required the literal `No person has reviewed`
+    in every PR draft, while `docs/pull-requests/README.md` told the owner to
+    edit that line after reviewing. The test now validates a `Review status:`
+    field that may read `pending` or `completed`, and always requires the
+    AI-authorship disclosure, so recording a review no longer fails the build.
+    `scripts/check_fix_branches.py` also assumed one commit per branch; it now
+    measures each branch against the baseline and allows the follow-up commit
+    as long as only that finding's paths change, there are no merges, and every
+    commit is a fix for that finding.
+
 ## 5. Verification
 
 Each README claim and the command that checks it. Run from the repository

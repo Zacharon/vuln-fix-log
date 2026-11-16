@@ -112,10 +112,15 @@ def evaluate(finding, facts, all_ids):
             f"(push it; see {PUBLISH_DOC})"
         ]
     problems = []
-    if len(facts["parents"]) != 1:
-        problems.append("the branch tip must be one ordinary commit, not a merge")
-    if not facts["subject"].startswith(f"fix({finding.id})"):
-        problems.append(f"commit subject must start with fix({finding.id})")
+    if facts["merge_count"]:
+        problems.append("the branch must contain no merge commits")
+    if not facts["branched_from_baseline"]:
+        problems.append(f"the branch must start from {BASELINE_BRANCH}")
+    bad = [s for s in facts["subjects"] if not s.startswith(f"fix({finding.id})")]
+    if bad:
+        problems.append(
+            f"every commit subject must start with fix({finding.id}); got {bad}"
+        )
     changed = set(facts["files_changed"])
     if changed != finding.fix_paths:
         extra = sorted(changed - finding.fix_paths)
@@ -151,29 +156,33 @@ def verify(run_tests=False):
             demo_cache[commit] = demo_in_tree(commit)
         return demo_cache[commit]
 
+    baseline_before = (
+        exploited_on_fixed(demo(baseline_ref)[1]) if baseline_ref else []
+    )
     branches = []
-    parents_seen = set()
     for finding in FINDINGS:
         commit = resolve_branch(finding.branch)
         facts = {"commit": commit}
-        if commit is not None:
-            parents = git("rev-list", "--parents", "-n", "1", commit).split()[1:]
-            parent = parents[0]
-            parents_seen.add(parent)
+        if commit is not None and baseline_ref is not None:
+            rng = f"{baseline_ref}..{commit}"
             exit_code, after = demo(commit)
             facts.update(
-                parents=parents,
                 subject=git("log", "-1", "--format=%s", commit),
+                subjects=git("log", "--format=%s", rng).splitlines(),
+                merge_count=len(git("rev-list", "--merges", rng).splitlines()),
+                branched_from_baseline=is_ancestor(baseline_ref, commit),
                 files_changed=sorted(
-                    git("diff", "--name-only", parent, commit).splitlines()
+                    git("diff", "--name-only", baseline_ref, commit).splitlines()
                 ),
                 demo_exit=exit_code,
-                before=exploited_on_fixed(demo(parent)[1]),
+                before=baseline_before,
                 after=exploited_on_fixed(after),
                 pr_draft_on_branch=finding.pr_draft
                 in git("ls-tree", "-r", "--name-only", commit).splitlines(),
                 merged=is_ancestor(commit, head),
             )
+        elif commit is not None:
+            facts["commit"] = None  # cannot judge a branch without the baseline
         entry = {
             "id": finding.id,
             "branch": finding.branch,
@@ -197,20 +206,13 @@ def verify(run_tests=False):
         baseline_problems.append(
             f"branch {BASELINE_BRANCH} not found locally or on origin"
         )
-    if len(parents_seen) > 1:
-        baseline_problems.append("the fix branches do not share one parent commit")
-    base_commit = next(iter(parents_seen)) if len(parents_seen) == 1 else None
-    if base_commit and baseline_ref and not is_ancestor(base_commit, baseline_ref):
-        baseline_problems.append(
-            f"the fix branches do not start from {BASELINE_BRANCH}"
-        )
     baseline = {
         "branch": BASELINE_BRANCH,
-        "commit": base_commit[:10] if base_commit else None,
+        "commit": baseline_ref[:10] if baseline_ref else None,
         "problems": baseline_problems,
     }
-    if run_tests and base_commit:
-        baseline["tests"] = tests_in_tree(base_commit)
+    if run_tests and baseline_ref:
+        baseline["tests"] = tests_in_tree(baseline_ref)
         if baseline["tests"]["exit_code"] != 0:
             baseline_problems.append("the test suite fails on the baseline")
 

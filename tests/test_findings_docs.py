@@ -5,6 +5,7 @@ so they can only arrive together with the fix.
 """
 
 import importlib
+import re
 
 import pytest
 
@@ -68,7 +69,12 @@ def test_pr_text_has_every_section_and_says_who_wrote_it(finding):
     assert finding.id in text and finding.cwe in text
     assert finding.writeup in text
     assert "AI agent" in text and "planted" in text
-    assert "No person has reviewed" in text
+    # A review-status field the owner can move from pending to completed
+    # without breaking CI, or the legacy pending wording on a fix branch.
+    status = re.search(r"Review status:\s*(pending|completed)\b", text, re.I)
+    assert status or "No person has reviewed" in text, (
+        "PR draft must carry a 'Review status: pending|completed' line"
+    )
 
 
 def test_registry_is_consistent():

@@ -19,8 +19,9 @@ FIRST = FINDINGS[0]
 def good_facts(finding=FIRST):
     return {
         "commit": "0" * 40,
-        "parents": ["1" * 40],
-        "subject": f"fix({finding.id}): example",
+        "merge_count": 0,
+        "branched_from_baseline": True,
+        "subjects": [f"fix({finding.id}): example", f"fix({finding.id}): follow-up"],
         "files_changed": sorted(finding.fix_paths),
         "demo_exit": 0,
         "before": list(ALL_IDS),
@@ -38,8 +39,10 @@ def test_a_correct_branch_has_no_problems():
     "change, expected",
     [
         ({"commit": None}, "not found"),
-        ({"parents": ["1" * 40, "2" * 40]}, "not a merge"),
-        ({"subject": "tidy up"}, "subject must start with"),
+        ({"merge_count": 1}, "no merge commits"),
+        ({"branched_from_baseline": False}, "must start from"),
+        ({"subjects": ["tidy up"]}, "every commit subject must start with"),
+        ({"subjects": [f"fix({FIRST.id}): ok", "stray"]}, "every commit subject"),
         ({"files_changed": sorted(FIRST.fix_paths) + ["README.md"]}, "extra: ['README.md']"),
         ({"files_changed": [f"fixed/{FIRST.module}.py"]}, "missing:"),
         ({"demo_exit": 1}, "exits non-zero"),

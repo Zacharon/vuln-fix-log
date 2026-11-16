@@ -54,9 +54,11 @@ with that output, so the list cannot drift from the branches.
 
 ## Things to know before running them
 
-- **Read the pull request texts first.** Each one says an AI agent wrote the
-  change and that no person has reviewed it. Edit that line once you have
-  reviewed the change, and say what you checked.
+- **Read the pull request texts first.** Each one carries a `Review status:`
+  line that starts at `pending` and an AI-authorship disclosure. After you
+  review a change, change its `Review status:` to `completed` and add what
+  you checked. The disclosure line stays. The drift test accepts both states,
+  so recording a review does not break CI.
 - **The planted key is in the push.** `vulnerable/webhooks.py` contains the
   synthetic key on purpose. It has a made-up prefix and matches no provider
   format in GitHub's documented push-protection patterns, so the push is

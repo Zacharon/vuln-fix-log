@@ -56,5 +56,7 @@ design.
 
 This is a teaching repository. The flaw was planted on purpose. An AI agent
 (Claude) planted it, wrote the exploit, wrote this fix and wrote this text,
-under the direction of the repository owner. No person has reviewed this
-change yet. All data and keys are synthetic.
+under the direction of the repository owner. All data and keys are
+synthetic.
+
+Review status: pending. No person has reviewed this change yet.

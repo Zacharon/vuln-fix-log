@@ -69,6 +69,7 @@ compares with the committed reports and fails if they differ.
 - Missed by every scanner: F-03, F-05.
 - Findings in vulnerable/: 6. Findings in fixed/: 0.
 - 6 of 6 fix branches are ready to open as pull requests against vulnerable-baseline (e491760c89).
+- Commits per fix branch: F-01 3, F-02 3, F-03 3, F-04 3, F-05 4, F-06 4. Each commit is checked on its own (see reports/fix-branches.md).
 - Scanner versions: bandit 1.9.4, gitleaks 8.30.1, trivy 0.76.2.
 <!-- findings-table:end -->
 

@@ -15,14 +15,42 @@
       "branch": "fix/01-sql-injection",
       "pr_title": "Fix F-01: SQL injection in ticket search (CWE-89)",
       "pr_draft": "docs/pull-requests/01-sql-injection.md",
-      "commit": "e47fb1719c",
-      "subject": "fix(F-01): parameterize the ticket search query",
+      "commit": "da0c79b8a1",
+      "subject": "fix(F-01): align the shared PR-text test with main",
+      "commits": [
+        {
+          "commit": "e47fb1719c",
+          "subject": "fix(F-01): parameterize the ticket search query",
+          "paths": [
+            "docs/pull-requests/01-sql-injection.md",
+            "findings/F-01-sql-injection.md",
+            "fixed/search.py",
+            "pending-fixes/F-01-sql-injection",
+            "tests/test_f01_sql_injection.py"
+          ]
+        },
+        {
+          "commit": "bba0723519",
+          "subject": "fix(F-01): keep the review status on one line of the PR text",
+          "paths": [
+            "docs/pull-requests/01-sql-injection.md"
+          ]
+        },
+        {
+          "commit": "da0c79b8a1",
+          "subject": "fix(F-01): align the shared PR-text test with main",
+          "paths": [
+            "tests/test_findings_docs.py"
+          ]
+        }
+      ],
       "files_changed": [
         "docs/pull-requests/01-sql-injection.md",
         "findings/F-01-sql-injection.md",
         "fixed/search.py",
         "pending-fixes/F-01-sql-injection",
-        "tests/test_f01_sql_injection.py"
+        "tests/test_f01_sql_injection.py",
+        "tests/test_findings_docs.py"
       ],
       "exploits_working_on_fixed_before": [
         "F-01",
@@ -46,14 +74,42 @@
       "branch": "fix/02-hardcoded-api-key",
       "pr_title": "Fix F-02: Hardcoded notifier API key (CWE-798)",
       "pr_draft": "docs/pull-requests/02-hardcoded-api-key.md",
-      "commit": "93bca8645d",
-      "subject": "fix(F-02): read the notifier API key from the environment",
+      "commit": "4c9cfb1989",
+      "subject": "fix(F-02): align the shared PR-text test with main",
+      "commits": [
+        {
+          "commit": "93bca8645d",
+          "subject": "fix(F-02): read the notifier API key from the environment",
+          "paths": [
+            "docs/pull-requests/02-hardcoded-api-key.md",
+            "findings/F-02-hardcoded-api-key.md",
+            "fixed/webhooks.py",
+            "pending-fixes/F-02-hardcoded-api-key",
+            "tests/test_f02_hardcoded_api_key.py"
+          ]
+        },
+        {
+          "commit": "360fe973a6",
+          "subject": "fix(F-02): keep the review status on one line of the PR text",
+          "paths": [
+            "docs/pull-requests/02-hardcoded-api-key.md"
+          ]
+        },
+        {
+          "commit": "4c9cfb1989",
+          "subject": "fix(F-02): align the shared PR-text test with main",
+          "paths": [
+            "tests/test_findings_docs.py"
+          ]
+        }
+      ],
       "files_changed": [
         "docs/pull-requests/02-hardcoded-api-key.md",
         "findings/F-02-hardcoded-api-key.md",
         "fixed/webhooks.py",
         "pending-fixes/F-02-hardcoded-api-key",
-        "tests/test_f02_hardcoded_api_key.py"
+        "tests/test_f02_hardcoded_api_key.py",
+        "tests/test_findings_docs.py"
       ],
       "exploits_working_on_fixed_before": [
         "F-01",
@@ -77,14 +133,42 @@
       "branch": "fix/03-idor-ticket-access",
       "pr_title": "Fix F-03: Any user can read or close any ticket (IDOR) (CWE-639)",
       "pr_draft": "docs/pull-requests/03-idor-ticket-access.md",
-      "commit": "6215c42914",
-      "subject": "fix(F-03): check ticket ownership in get_ticket",
+      "commit": "8e83fd359a",
+      "subject": "fix(F-03): align the shared PR-text test with main",
+      "commits": [
+        {
+          "commit": "6215c42914",
+          "subject": "fix(F-03): check ticket ownership in get_ticket",
+          "paths": [
+            "docs/pull-requests/03-idor-ticket-access.md",
+            "findings/F-03-idor-ticket-access.md",
+            "fixed/tickets.py",
+            "pending-fixes/F-03-idor-ticket-access",
+            "tests/test_f03_idor_ticket_access.py"
+          ]
+        },
+        {
+          "commit": "f711e39a01",
+          "subject": "fix(F-03): keep the review status on one line of the PR text",
+          "paths": [
+            "docs/pull-requests/03-idor-ticket-access.md"
+          ]
+        },
+        {
+          "commit": "8e83fd359a",
+          "subject": "fix(F-03): align the shared PR-text test with main",
+          "paths": [
+            "tests/test_findings_docs.py"
+          ]
+        }
+      ],
       "files_changed": [
         "docs/pull-requests/03-idor-ticket-access.md",
         "findings/F-03-idor-ticket-access.md",
         "fixed/tickets.py",
         "pending-fixes/F-03-idor-ticket-access",
-        "tests/test_f03_idor_ticket_access.py"
+        "tests/test_f03_idor_ticket_access.py",
+        "tests/test_findings_docs.py"
       ],
       "exploits_working_on_fixed_before": [
         "F-01",
@@ -108,14 +192,42 @@
       "branch": "fix/04-weak-password-hash",
       "pr_title": "Fix F-04: Passwords stored as unsalted MD5 (CWE-916)",
       "pr_draft": "docs/pull-requests/04-weak-password-hash.md",
-      "commit": "c5989e962d",
-      "subject": "fix(F-04): store passwords with salted scrypt",
+      "commit": "c139265c33",
+      "subject": "fix(F-04): align the shared PR-text test with main",
+      "commits": [
+        {
+          "commit": "c5989e962d",
+          "subject": "fix(F-04): store passwords with salted scrypt",
+          "paths": [
+            "docs/pull-requests/04-weak-password-hash.md",
+            "findings/F-04-weak-password-hash.md",
+            "fixed/auth.py",
+            "pending-fixes/F-04-weak-password-hash",
+            "tests/test_f04_weak_password_hash.py"
+          ]
+        },
+        {
+          "commit": "eaca8bc88a",
+          "subject": "fix(F-04): keep the review status on one line of the PR text",
+          "paths": [
+            "docs/pull-requests/04-weak-password-hash.md"
+          ]
+        },
+        {
+          "commit": "c139265c33",
+          "subject": "fix(F-04): align the shared PR-text test with main",
+          "paths": [
+            "tests/test_findings_docs.py"
+          ]
+        }
+      ],
       "files_changed": [
         "docs/pull-requests/04-weak-password-hash.md",
         "findings/F-04-weak-password-hash.md",
         "fixed/auth.py",
         "pending-fixes/F-04-weak-password-hash",
-        "tests/test_f04_weak_password_hash.py"
+        "tests/test_f04_weak_password_hash.py",
+        "tests/test_findings_docs.py"
       ],
       "exploits_working_on_fixed_before": [
         "F-01",
@@ -139,14 +251,55 @@
       "branch": "fix/05-path-traversal",
       "pr_title": "Fix F-05: Path traversal in attachment names (CWE-22)",
       "pr_draft": "docs/pull-requests/05-path-traversal.md",
-      "commit": "5ae4f720ba",
-      "subject": "fix(F-05): anchor confinement on the expected folder and refuse symlinks",
+      "commit": "b65a546999",
+      "subject": "fix(F-05): align the shared PR-text test with main",
+      "commits": [
+        {
+          "commit": "98afaf7075",
+          "subject": "fix(F-05): confine attachment paths to the ticket folder",
+          "paths": [
+            "docs/pull-requests/05-path-traversal.md",
+            "findings/F-05-path-traversal.md",
+            "fixed/attachments.py",
+            "pending-fixes/F-05-path-traversal",
+            "tests/test_f05_path_traversal.py"
+          ]
+        },
+        {
+          "commit": "5ae4f720ba",
+          "subject": "fix(F-05): anchor confinement on the expected folder and refuse symlinks",
+          "paths": [
+            "docs/pull-requests/05-path-traversal.md",
+            "findings/F-05-path-traversal.md",
+            "fixed/attachments.py",
+            "tests/test_f05_path_traversal.py"
+          ]
+        },
+        {
+          "commit": "b26b032df2",
+          "subject": "fix(F-05): validate before creating folders, state the exact link policy",
+          "paths": [
+            "docs/pull-requests/05-path-traversal.md",
+            "findings/F-05-path-traversal.md",
+            "fixed/attachments.py",
+            "tests/test_f05_path_traversal.py"
+          ]
+        },
+        {
+          "commit": "b65a546999",
+          "subject": "fix(F-05): align the shared PR-text test with main",
+          "paths": [
+            "tests/test_findings_docs.py"
+          ]
+        }
+      ],
       "files_changed": [
         "docs/pull-requests/05-path-traversal.md",
         "findings/F-05-path-traversal.md",
         "fixed/attachments.py",
         "pending-fixes/F-05-path-traversal",
-        "tests/test_f05_path_traversal.py"
+        "tests/test_f05_path_traversal.py",
+        "tests/test_findings_docs.py"
       ],
       "exploits_working_on_fixed_before": [
         "F-01",
@@ -170,14 +323,55 @@
       "branch": "fix/06-command-injection",
       "pr_title": "Fix F-06: OS command injection in ticket export (CWE-78)",
       "pr_draft": "docs/pull-requests/06-command-injection.md",
-      "commit": "17c3fb9e18",
-      "subject": "fix(F-06): reject device-name labels and skip escaping symlinks",
+      "commit": "4bbf07aa91",
+      "subject": "fix(F-06): align the shared PR-text test with main",
+      "commits": [
+        {
+          "commit": "3620a5e268",
+          "subject": "fix(F-06): build the export archive without a shell",
+          "paths": [
+            "docs/pull-requests/06-command-injection.md",
+            "findings/F-06-command-injection.md",
+            "fixed/exports.py",
+            "pending-fixes/F-06-command-injection",
+            "tests/test_f06_command_injection.py"
+          ]
+        },
+        {
+          "commit": "17c3fb9e18",
+          "subject": "fix(F-06): reject device-name labels and skip escaping symlinks",
+          "paths": [
+            "docs/pull-requests/06-command-injection.md",
+            "findings/F-06-command-injection.md",
+            "fixed/exports.py",
+            "tests/test_f06_command_injection.py"
+          ]
+        },
+        {
+          "commit": "fd20328c9a",
+          "subject": "fix(F-06): report skipped entries and archive the path that was checked",
+          "paths": [
+            "docs/pull-requests/06-command-injection.md",
+            "findings/F-06-command-injection.md",
+            "fixed/exports.py",
+            "tests/test_f06_command_injection.py"
+          ]
+        },
+        {
+          "commit": "4bbf07aa91",
+          "subject": "fix(F-06): align the shared PR-text test with main",
+          "paths": [
+            "tests/test_findings_docs.py"
+          ]
+        }
+      ],
       "files_changed": [
         "docs/pull-requests/06-command-injection.md",
         "findings/F-06-command-injection.md",
         "fixed/exports.py",
         "pending-fixes/F-06-command-injection",
-        "tests/test_f06_command_injection.py"
+        "tests/test_f06_command_injection.py",
+        "tests/test_findings_docs.py"
       ],
       "exploits_working_on_fixed_before": [
         "F-01",

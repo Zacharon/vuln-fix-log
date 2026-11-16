@@ -50,7 +50,9 @@ every commit that touches it is a fix.
 merging them.** The pull-request requirement arrived after the first design.
 With both packages on one branch, a pull request needs a base where the fix
 is absent. That base is `vulnerable-baseline`: the commit where `fixed/` is
-still a copy of `vulnerable/`. Each fix branch is one commit on top of it.
+still a copy of `vulnerable/`. Each fix branch started as one commit on top
+of it; review follow-ups added more (section 4), and the check verifies
+every commit on its own.
 `main` is the baseline plus six real merge commits, then docs and reports.
 Alternative considered: publish `main` at the baseline and merge the pull
 requests on GitHub. Rejected because it needs a multi-step publish that
@@ -63,6 +65,15 @@ that one line would conflict with each other. Now each flaw has its own
 marker file and the fix branch deletes it. The exploit test for a pending
 flaw is a strict expected failure, so a marker left behind on a fixed flaw
 fails the suite and cannot be used to hide a regression.
+
+**One shared file on the fix branches.** Each branch's PR text is checked
+by the branch's own copy of `tests/test_findings_docs.py`, which is not one
+of any finding's paths. To keep those copies in line with `main` without
+dropping the path rule, the branch check names that one file as shared: a
+branch may change it only in a commit that changes nothing else, and only
+to `main`'s exact content. Alternative: leave the branch copies stale.
+Rejected because the branches would then check their PR text by a rule
+`main` no longer uses. Cost: each pull request shows the same test change.
 
 **Generated reports only on the finished tree.** Reports and the README
 table are shared files. If every fix branch regenerated them, the branches
@@ -251,6 +262,81 @@ and the review-driven follow-up are both kept in the history on purpose.
     measures each branch against the baseline and allows the follow-up commit
     as long as only that finding's paths change, there are no merges, and every
     commit is a fix for that finding.
+
+### Round 3: caught by the cross-vendor re-review
+
+The same reviewer (GPT-6.1) re-read the round-2 changes. It confirmed that
+the confinement design is sound and that all six branches stayed inside
+their own paths. It returned four findings and five notes. Each was checked
+here by reading the code before fixing, and none was disputed. Where a test
+is called a regression test below, it was run against the earlier code and
+seen to fail there.
+
+16. **The branch check looked only at the final diff.** A commit that
+    changed an unrelated file, followed by one reverting it, left no trace in
+    `git diff baseline tip`, and matching subjects would pass. The check now
+    reads each commit's own paths with `git diff-tree` and keeps the
+    final-diff check. Negative control:
+    `tests/test_fix_branches.py::test_negative_control_a_change_and_its_revert_is_rejected_on_a_real_branch`
+    builds a real throwaway repository with that history. Its final diff
+    looks clean, and the check reports both smuggling commits.
+17. **The review-status repair did not reach the fix branches, and main was
+    too lenient.** Each branch still carried the old test demanding the
+    pending sentence, and main accepted a missing or invalid status whenever
+    that sentence was present. Main now requires exactly one valid
+    `Review status:` line. `completed` must name the reviewer, the date and
+    what was checked, and no pending sentence may remain. The pending
+    sentence now lives only on that line, so recording a review is a
+    one-line edit, and that documented edit is applied to every PR text in a
+    test. Trade-off: the test file is not one of any finding's paths, so
+    bringing each branch's copy in line breaks the strict "only this
+    finding's paths" rule. Rather than leave six stale copies, the rule now
+    names one shared file, `tests/test_findings_docs.py`, which a branch may
+    change only in a commit of its own and only to `main`'s exact content.
+    Cost: each of the six pull requests shows the same test change.
+18. **Skipped export entries vanished silently.** A partial archive was
+    reported as plain success. `ExportResult.skipped` now lists each entry
+    left out with its reason, and the log names them
+    (`test_an_attachment_symlink_out_of_the_folder_is_skipped_and_reported`,
+    `test_a_directory_in_the_ticket_folder_is_skipped_and_reported`; both
+    fail on the round-2 code).
+19. **The write-ups misdescribed the completed fix.** The F-06 write-up said
+    an in-folder file symlink is skipped. It is exported, because it
+    resolves inside the folder. The F-05 write-up said every pre-existing
+    file symlink is refused, but one pointing inside the folder is allowed.
+    Both "The fix" sections showed the obsolete first code before the
+    current code, and the fix-branch report and README said one commit per
+    branch. Both write-ups now lead with the current code and give the exact
+    link policy as a table, with `test_policy_*` tests pinning it. The commit
+    counts now come only from `scripts/check_fix_branches.py`.
+20. **Reviewer notes, each fixed or documented.**
+    - `save_attachment` created the ticket folder before validating it. It now
+      validates first.
+      `test_save_refuses_a_dangling_ticket_folder_link_before_creating_anything`
+      failed on the round-2 code with `FileExistsError` instead of a refusal.
+    - The export checked `entry.resolve()` but opened the original entry. It
+      now opens the path it checked, and the remaining check-then-use window
+      is documented in F-06, as it already was in F-05.
+    - Hard links pass confinement, because path resolution cannot see them.
+      This is documented in both write-ups and shown by
+      `test_known_limit_a_hard_link_passes_confinement` and
+      `test_known_limit_a_hard_link_is_exported`.
+    - The file-symlink read test also passed on the round-1 code. It is now
+      named and described as a guard
+      (`test_guard_a_file_symlink_out_of_the_folder_stays_refused`). Each
+      write-up names which tests fail on the first version and which are
+      guards. Running the round-3 tests against the round-1 code (`21f37c5`)
+      fails every test called a regression test and passes every guard.
+    - The symlink tests skipped on any error. They now skip only on Windows,
+      where an account can lack the privilege, and fail everywhere else, so a
+      Linux CI run cannot skip them silently.
+21. **My own mistake while fixing round 3.** The first draft of the new F-06
+    guards checked `result.skipped`, and the import guard required `pathlib`.
+    Neither exists in the first version, so those "guards" would have failed
+    there, which contradicts the label. It was noticed by reading the tests
+    against their labels before anything was committed. The guards now check
+    only behaviour the first version already had, and the run against the
+    round-1 code confirmed they pass there.
 
 ## 5. Verification
 

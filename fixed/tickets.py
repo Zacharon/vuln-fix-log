@@ -48,6 +48,10 @@ def list_tickets(conn, user):
     return [_to_ticket(row) for row in rows]
 
 
+def _may_access(user, owner_id):
+    return user.role == "agent" or user.id == owner_id
+
+
 def get_ticket(conn, user, ticket_id):
     """Load one ticket for the caller.
 
@@ -58,9 +62,10 @@ def get_ticket(conn, user, ticket_id):
         "SELECT id, owner_id, title, body, status FROM tickets WHERE id = ?",
         (ticket_id,),
     ).fetchone()
-    # F-03: the caller chooses ticket_id and nothing checks that the ticket
-    # is theirs. Any logged-in user can read any ticket by counting upwards.
-    if row is None:
+    # F-03 fix: the ticket must belong to the caller unless the caller is an
+    # agent. A ticket that exists but is not theirs gets the same error as
+    # one that does not exist, so the reply does not confirm which ids exist.
+    if row is None or not _may_access(user, row["owner_id"]):
         raise NotFound(f"ticket {ticket_id} not found")
     return _to_ticket(row)
 

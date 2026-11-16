@@ -27,8 +27,9 @@ code and is refused by the new code.
 - All data is synthetic: users, tickets, passwords and the API key. The key
   in `vulnerable/webhooks.py` was generated for this demo and unlocks nothing.
 - **Not yet run on GitHub.** Nothing has been pushed, so the CI workflow has
-  never run there. Everything below was run locally on Windows. There is no
-  status badge because there is no status yet.
+  never run there. Everything below was run locally: all of it on Windows,
+  and the demo and tests also on Linux under WSL. There is no status badge
+  because there is no status yet.
 
 ## Run it
 
@@ -197,9 +198,9 @@ commit ids and the token is read-only. The workflow passes `actionlint`.
   one might catch the path traversal that these three missed.
 - Scanner findings are matched to flaws by file, which works because each
   flaw has its own module. It would not work in a normal codebase.
-- Verified locally on Windows with Python 3.11. The code is written to run on
-  Linux too, including the command injection payload, but see DIRECTION.md
-  section 5 for what was and was not run there.
+- Run locally on Windows and, for the demo and tests, on Linux under WSL.
+  gitleaks and Trivy were only run on Windows. DIRECTION.md section 5 lists
+  what was run where, and what was not run at all.
 - This is a set of worked examples, not a security assessment, and it makes
   no compliance claim.
 

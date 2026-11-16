@@ -63,74 +63,95 @@ F-03 alone does not stop it.
 
 ## The fix
 
-Resolve the final path and require it to sit directly inside the ticket's
-folder:
+The ticket's folder must be a real directory at its expected place, and the
+attachment's resolved path must sit directly inside it. The current code in
+`fixed/attachments.py`:
 
 ```python
+def _ticket_dir(storage_dir, ticket_id):
+    root = Path(storage_dir).resolve()
+    expected = root / str(ticket_id)
+    if expected.resolve() != expected:
+        raise InvalidInput("ticket storage folder must be a real directory in the store")
+    return expected
+
+
 def _attachment_path(storage_dir, ticket_id, filename):
-    folder = (Path(storage_dir) / str(ticket_id)).resolve()
+    folder = _ticket_dir(storage_dir, ticket_id)
     candidate = (folder / filename).resolve()
     if candidate.parent != folder:
         raise InvalidInput("attachment name must be a plain file name")
     return str(candidate)
 ```
 
+`read_attachment`, `save_attachment` and `list_attachments` all go through
+`_ticket_dir`. `save_attachment` validates the folder before it creates it.
+
 The cause is that a name was trusted to be only a name. The fix does not try
 to list bad characters. It asks the operating system where the path really
-lands and compares that with where it is allowed to land. That one check
-covers `../`, absolute paths, nested folders, backslashes on Windows, and
-file names that are themselves symlinks, because `resolve()` follows links
-before the comparison. Stripping `../` from the name would treat the symptom
-and is easy to get past (`....//`, an absolute path, a backslash on Windows).
+lands and compares that with where it is allowed to land. Stripping `../`
+from the name would treat the symptom and is easy to get past (`....//`, an
+absolute path, a backslash on Windows).
 
-A first version of this fix anchored the check on the resolved ticket folder
-itself, written `(Path(storage_dir) / str(ticket_id)).resolve()`. A
-cross-vendor review (GPT-6.1) pointed out that if the ticket folder is itself
-a pre-existing symlink to another ticket's folder, resolving it moves the
-anchor to the link target, and an ordinary file name then passes. The anchor
-is now the expected location, `storage_root / ticket_id`, and the resolved
-folder must equal it, so a linked ticket directory is refused:
+What the check does with links that already exist on disk:
 
-```python
-root = Path(storage_dir).resolve()
-expected = root / str(ticket_id)
-if expected.resolve() != expected:
-    raise InvalidInput("ticket storage folder must be a real directory in the store")
-```
+| On disk | Result |
+|---|---|
+| The ticket folder is a symlink, to anywhere | refused |
+| The file name is a symlink to a file in the same ticket folder | allowed: the file it points to is read |
+| The file name is a symlink that resolves outside the ticket folder | refused |
+| The file name is a hard link to a file outside the store | **allowed**, see below |
 
-`read`, `save` and `list` all go through this check now.
-
-Both read and write go through `_attachment_path`, so one change covers both.
+How the fix got here. The first version resolved the ticket folder itself,
+`(Path(storage_dir) / str(ticket_id)).resolve()`, and compared against that.
+A cross-vendor review (GPT-6.1) pointed out that a ticket folder that is
+itself a symlink moves that anchor to the link's target, so an ordinary file
+name then passes. The anchor is now the expected location. A second review
+round asked for `save_attachment` to check the folder before creating it.
+Before that change, a dangling folder link made `save` fail with an
+unexpected `FileExistsError` instead of a refusal. Each round is a separate
+commit on the fix branch.
 
 See the exact change with `git diff --no-index vulnerable/attachments.py fixed/attachments.py`.
 
 ## What the fix does not cover
 
-- A pre-existing symlink, at the ticket folder or at a file name, is refused
-  now (added after review). What remains is a time-of-check to time-of-use
-  race: an attacker who can create a symlink in the ticket folder in the
-  instant between the check and the `open()` could still redirect it. Opening
-  with `O_NOFOLLOW` or working from a directory file descriptor would close
-  that. Not done here.
+- **Hard links.** A hard link is an ordinary directory entry naming the same
+  file as another path. Path resolution cannot tell it from a real file, so a
+  hard link placed in a ticket folder, pointing at a file elsewhere on the
+  same volume, passes the check and is read.
+  `test_known_limit_a_hard_link_passes_confinement` shows this happening.
+  Closing it needs a check on the file itself, for example refusing files
+  whose link count is above one, or keeping attachments on a volume that
+  holds nothing else.
+- **A race between check and use.** The path is checked and then opened. An
+  attacker who can create links in the ticket folder in that instant could
+  still redirect the open. Opening with `O_NOFOLLOW` or working from a
+  directory file descriptor would close that. Not done here.
 - Any single file name is accepted. On Windows that includes reserved device
   names and names with a colon (alternate data streams). They stay inside the
   ticket folder but can still surprise. An allow-list of characters would be
   stricter.
 - There is no limit on size, type or number of files. An upload can fill the
   disk.
-- The symlink test is skipped on machines that cannot create symlinks, which
-  is usual on Windows. It runs on Linux.
+- The symlink tests need permission to create symlinks. On a Windows account
+  without it they skip and say why. On every other platform they are
+  required: failing to create a link fails the test.
 
 ## Regression test
 
 - `tests/test_exploits.py::test_exploit[F-05-fixed]` runs the exploit against
   `fixed/` and requires it to be refused. `test_exploit[F-05-vulnerable]`
   requires the same exploit to succeed against the old code.
-- `tests/test_f05_path_traversal.py` checks more names for read and write
-  (including case and trailing-dot forms on Windows), absolute paths, that
-  nothing appears outside the store, a file name that is a symlink out of the
-  folder (`test_a_file_symlink_that_points_out_of_the_folder_is_refused`), and
-  a ticket folder that is itself a symlink
-  (`test_a_symlinked_ticket_directory_is_refused_for_reads`, with the matching
-  negative control on the old code). The symlink tests skip only where the OS
-  cannot create symlinks, which is usual on Windows; they run on Linux.
+- `tests/test_f05_path_traversal.py`:
+  - Regression tests for the completed fix, which fail on the first version:
+    `test_a_symlinked_ticket_directory_is_refused_for_reads` and
+    `test_save_refuses_a_dangling_ticket_folder_link_before_creating_anything`.
+  - Guards, which also pass on the first version: the traversal names for
+    read and write, including the case and trailing-dot forms on Windows;
+    absolute paths; nothing written outside the store;
+    `test_guard_a_file_symlink_out_of_the_folder_stays_refused`; and
+    `test_policy_an_in_folder_file_symlink_is_allowed`.
+  - Negative control on the old code:
+    `test_a_symlinked_ticket_directory_leaked_on_the_old_code`.
+  - Known limit: `test_known_limit_a_hard_link_passes_confinement`.

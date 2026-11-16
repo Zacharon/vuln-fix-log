@@ -8,17 +8,26 @@ authenticates it is an HMAC made with the notifier API key.
 import hashlib
 import hmac
 import json
+import os
 
-from .errors import InvalidInput, InvalidSignature
+from .errors import ConfigurationError, InvalidInput, InvalidSignature
 
-# F-02: the key is a literal in source control. Everyone who can read the
-# repository, or any copy of its history, can sign callbacks.
-# Synthetic value. It was generated for this demo and unlocks nothing.
-NOTIFY_API_KEY = "tdk_synthetic_ArESlqSozLaMUivUdGKlS6Q9fAkIonhM"
+# F-02 fix: the key is deployment configuration, read from the environment
+# on every call. No key is stored in this repository.
+API_KEY_ENV = "TICKETDESK_NOTIFY_API_KEY"
+_MIN_KEY_LENGTH = 32
 
 
 def _api_key():
-    return NOTIFY_API_KEY.encode("utf-8")
+    # Fail closed: with no key, or one too short to be a real key, refuse
+    # every webhook instead of falling back to a default.
+    key = os.environ.get(API_KEY_ENV, "")
+    if len(key) < _MIN_KEY_LENGTH:
+        raise ConfigurationError(
+            f"{API_KEY_ENV} is not set or is shorter than {_MIN_KEY_LENGTH} "
+            "characters; refusing to verify webhooks"
+        )
+    return key.encode("utf-8")
 
 
 def sign(body):

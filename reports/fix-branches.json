@@ -15,8 +15,8 @@
       "branch": "fix/01-sql-injection",
       "pr_title": "Fix F-01: SQL injection in ticket search (CWE-89)",
       "pr_draft": "docs/pull-requests/01-sql-injection.md",
-      "commit": "da0c79b8a1",
-      "subject": "fix(F-01): align the shared PR-text test with main",
+      "commit": "ee923d79d0",
+      "subject": "fix(F-01): say the query shown is the customer's; agents search every ticket",
       "commits": [
         {
           "commit": "e47fb1719c",
@@ -41,6 +41,13 @@
           "subject": "fix(F-01): align the shared PR-text test with main",
           "paths": [
             "tests/test_findings_docs.py"
+          ]
+        },
+        {
+          "commit": "ee923d79d0",
+          "subject": "fix(F-01): say the query shown is the customer's; agents search every ticket",
+          "paths": [
+            "findings/F-01-sql-injection.md"
           ]
         }
       ],
@@ -74,8 +81,8 @@
       "branch": "fix/02-hardcoded-api-key",
       "pr_title": "Fix F-02: Hardcoded notifier API key (CWE-798)",
       "pr_draft": "docs/pull-requests/02-hardcoded-api-key.md",
-      "commit": "4c9cfb1989",
-      "subject": "fix(F-02): align the shared PR-text test with main",
+      "commit": "91c8b807bb",
+      "subject": "fix(F-02): refuse a signature that is not ASCII text as InvalidSignature",
       "commits": [
         {
           "commit": "93bca8645d",
@@ -100,6 +107,16 @@
           "subject": "fix(F-02): align the shared PR-text test with main",
           "paths": [
             "tests/test_findings_docs.py"
+          ]
+        },
+        {
+          "commit": "91c8b807bb",
+          "subject": "fix(F-02): refuse a signature that is not ASCII text as InvalidSignature",
+          "paths": [
+            "docs/pull-requests/02-hardcoded-api-key.md",
+            "findings/F-02-hardcoded-api-key.md",
+            "fixed/webhooks.py",
+            "tests/test_f02_hardcoded_api_key.py"
           ]
         }
       ],
@@ -133,8 +150,8 @@
       "branch": "fix/03-idor-ticket-access",
       "pr_title": "Fix F-03: Any user can read or close any ticket (IDOR) (CWE-639)",
       "pr_draft": "docs/pull-requests/03-idor-ticket-access.md",
-      "commit": "8e83fd359a",
-      "subject": "fix(F-03): align the shared PR-text test with main",
+      "commit": "412d09e80c",
+      "subject": "fix(F-03): say which callers go through get_ticket, and which do not",
       "commits": [
         {
           "commit": "6215c42914",
@@ -159,6 +176,14 @@
           "subject": "fix(F-03): align the shared PR-text test with main",
           "paths": [
             "tests/test_findings_docs.py"
+          ]
+        },
+        {
+          "commit": "412d09e80c",
+          "subject": "fix(F-03): say which callers go through get_ticket, and which do not",
+          "paths": [
+            "docs/pull-requests/03-idor-ticket-access.md",
+            "findings/F-03-idor-ticket-access.md"
           ]
         }
       ],
@@ -192,8 +217,8 @@
       "branch": "fix/04-weak-password-hash",
       "pr_title": "Fix F-04: Passwords stored as unsalted MD5 (CWE-916)",
       "pr_draft": "docs/pull-requests/04-weak-password-hash.md",
-      "commit": "c139265c33",
-      "subject": "fix(F-04): align the shared PR-text test with main",
+      "commit": "e3f9520582",
+      "subject": "fix(F-04): put the 128 MiB cost on each password check, not each login",
       "commits": [
         {
           "commit": "c5989e962d",
@@ -218,6 +243,13 @@
           "subject": "fix(F-04): align the shared PR-text test with main",
           "paths": [
             "tests/test_findings_docs.py"
+          ]
+        },
+        {
+          "commit": "e3f9520582",
+          "subject": "fix(F-04): put the 128 MiB cost on each password check, not each login",
+          "paths": [
+            "findings/F-04-weak-password-hash.md"
           ]
         }
       ],
@@ -251,8 +283,8 @@
       "branch": "fix/05-path-traversal",
       "pr_title": "Fix F-05: Path traversal in attachment names (CWE-22)",
       "pr_draft": "docs/pull-requests/05-path-traversal.md",
-      "commit": "b65a546999",
-      "subject": "fix(F-05): align the shared PR-text test with main",
+      "commit": "35b85d3ede",
+      "subject": "fix(F-05): describe the folder check as where the path resolves",
       "commits": [
         {
           "commit": "98afaf7075",
@@ -290,6 +322,15 @@
           "subject": "fix(F-05): align the shared PR-text test with main",
           "paths": [
             "tests/test_findings_docs.py"
+          ]
+        },
+        {
+          "commit": "35b85d3ede",
+          "subject": "fix(F-05): describe the folder check as where the path resolves",
+          "paths": [
+            "docs/pull-requests/05-path-traversal.md",
+            "findings/F-05-path-traversal.md",
+            "fixed/attachments.py"
           ]
         }
       ],

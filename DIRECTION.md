@@ -338,6 +338,31 @@ seen to fail there.
     only behaviour the first version already had, and the run against the
     round-1 code confirmed they pass there.
 
+### Follow-up round, 2026-11-22
+
+A review of the portfolio by another AI vendor, and one finding of my own,
+led to one follow-up commit on five fix branches, merged into `main` the way
+the earlier rounds were:
+
+- F-02: `handle_webhook` raised a bare `TypeError` from `hmac.compare_digest`
+  for a signature that is not ASCII text (bytes, `None`, a non-ASCII
+  character). It still refused the callback, but not as one of the app's own
+  errors. It now raises `InvalidSignature`.
+  `test_a_signature_that_is_not_ascii_text_is_an_invalid_signature` fails with
+  the check removed. `vulnerable/` keeps the old behaviour.
+- F-01: the write-up showed the customer's search as if it were every
+  caller's; agents search every ticket with the same bound parameters.
+- F-03: the write-up and PR text said every caller goes through `get_ticket`;
+  every action on a single ticket does, `close_ticket` runs its own update
+  after it, and `list_tickets` applies the rule in its own query.
+- F-04: the 128 MiB cost is per password check; an unknown username returns
+  before hashing.
+- F-05: `_ticket_dir` checks where the folder path resolves, not that it is a
+  directory. Write-up, PR text and docstring corrected.
+
+Each branch now has one more commit; `reports/fix-branches.*` and the
+README's summary were regenerated. Suite: 209 passed.
+
 ## 5. Verification
 
 Each README claim and the command that checks it. Run from the repository

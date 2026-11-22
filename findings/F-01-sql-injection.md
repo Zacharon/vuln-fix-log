@@ -81,7 +81,9 @@ exploit reads data. It does not show data being changed.
 
 ## The fix
 
-The query text is now a constant and the term is passed as a bound parameter:
+The query text is now a constant and the term is passed as a bound parameter.
+This is the customer's query; an agent's search covers every ticket by design
+and binds the same term the same way, with no owner filter:
 
 ```python
 pattern = f"%{term}%"
@@ -103,10 +105,12 @@ See the exact change with `git diff --no-index vulnerable/search.py fixed/search
 
 ## What the fix does not cover
 
-- `%` and `_` in the term are still LIKE wildcards. Searching for `%` matches
-  all of the caller's own tickets. The owner filter is a separate bound
+- `%` and `_` in the term are still LIKE wildcards. A customer searching for
+  `%` gets all of their own tickets: the owner filter is a separate bound
   parameter, so this cannot reach other users' rows
-  (`test_like_wildcards_stay_inside_the_callers_own_tickets`).
+  (`test_like_wildcards_stay_inside_the_callers_own_tickets`). An agent's
+  search already covers every ticket, so for an agent the wildcards widen
+  nothing they could not already see.
 - It fixes this one query. Any other query built by string formatting would
   need the same change. In this app every other query already used
   parameters. Bandit B608 in CI is the control that watches for a new one.

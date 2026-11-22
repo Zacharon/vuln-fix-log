@@ -81,8 +81,8 @@
       "branch": "fix/02-hardcoded-api-key",
       "pr_title": "Fix F-02: Hardcoded notifier API key (CWE-798)",
       "pr_draft": "docs/pull-requests/02-hardcoded-api-key.md",
-      "commit": "91c8b807bb",
-      "subject": "fix(F-02): refuse a signature that is not ASCII text as InvalidSignature",
+      "commit": "1b95e78077",
+      "subject": "fix(F-02): say the format check comes before the key lookup",
       "commits": [
         {
           "commit": "93bca8645d",
@@ -118,6 +118,13 @@
             "fixed/webhooks.py",
             "tests/test_f02_hardcoded_api_key.py"
           ]
+        },
+        {
+          "commit": "1b95e78077",
+          "subject": "fix(F-02): say the format check comes before the key lookup",
+          "paths": [
+            "docs/pull-requests/02-hardcoded-api-key.md"
+          ]
         }
       ],
       "files_changed": [
@@ -150,8 +157,8 @@
       "branch": "fix/03-idor-ticket-access",
       "pr_title": "Fix F-03: Any user can read or close any ticket (IDOR) (CWE-639)",
       "pr_draft": "docs/pull-requests/03-idor-ticket-access.md",
-      "commit": "412d09e80c",
-      "subject": "fix(F-03): say which callers go through get_ticket, and which do not",
+      "commit": "b707e74ad4",
+      "subject": "fix(F-03): limit the get_ticket claim to user-initiated actions",
       "commits": [
         {
           "commit": "6215c42914",
@@ -181,6 +188,14 @@
         {
           "commit": "412d09e80c",
           "subject": "fix(F-03): say which callers go through get_ticket, and which do not",
+          "paths": [
+            "docs/pull-requests/03-idor-ticket-access.md",
+            "findings/F-03-idor-ticket-access.md"
+          ]
+        },
+        {
+          "commit": "b707e74ad4",
+          "subject": "fix(F-03): limit the get_ticket claim to user-initiated actions",
           "paths": [
             "docs/pull-requests/03-idor-ticket-access.md",
             "findings/F-03-idor-ticket-access.md"
@@ -217,8 +232,8 @@
       "branch": "fix/04-weak-password-hash",
       "pr_title": "Fix F-04: Passwords stored as unsalted MD5 (CWE-916)",
       "pr_draft": "docs/pull-requests/04-weak-password-hash.md",
-      "commit": "e3f9520582",
-      "subject": "fix(F-04): put the 128 MiB cost on each password check, not each login",
+      "commit": "1240b5e7f2",
+      "subject": "fix(F-04): put the 128 MiB on checks that reach scrypt",
       "commits": [
         {
           "commit": "c5989e962d",
@@ -248,6 +263,13 @@
         {
           "commit": "e3f9520582",
           "subject": "fix(F-04): put the 128 MiB cost on each password check, not each login",
+          "paths": [
+            "findings/F-04-weak-password-hash.md"
+          ]
+        },
+        {
+          "commit": "1240b5e7f2",
+          "subject": "fix(F-04): put the 128 MiB on checks that reach scrypt",
           "paths": [
             "findings/F-04-weak-password-hash.md"
           ]

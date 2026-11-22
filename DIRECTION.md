@@ -341,8 +341,9 @@ seen to fail there.
 ### Follow-up round, 2026-11-22
 
 A review of the portfolio by another AI vendor, and one finding of my own,
-led to one follow-up commit on five fix branches, merged into `main` the way
-the earlier rounds were:
+led to follow-up commits on five fix branches, merged into the branch
+`sprint/20261122-followup` the way the earlier rounds merged into `main`; `main`
+is then fast-forwarded to that branch:
 
 - F-02: `handle_webhook` raised a bare `TypeError` from `hmac.compare_digest`
   for a signature that is not ASCII text (bytes, `None`, a non-ASCII
@@ -353,15 +354,20 @@ the earlier rounds were:
 - F-01: the write-up showed the customer's search as if it were every
   caller's; agents search every ticket with the same bound parameters.
 - F-03: the write-up and PR text said every caller goes through `get_ticket`;
-  every action on a single ticket does, `close_ticket` runs its own update
-  after it, and `list_tickets` applies the rule in its own query.
+  every user-initiated action on a single ticket does, `close_ticket` runs its
+  own update after it, `list_tickets` applies the rule in its own query, and
+  the signed notifier webhook closes a ticket with no user.
 - F-04: the 128 MiB cost is per password check; an unknown username returns
   before hashing.
 - F-05: `_ticket_dir` checks where the folder path resolves, not that it is a
   directory. Write-up, PR text and docstring corrected.
 
-Each branch now has one more commit; `reports/fix-branches.*` and the
-README's summary were regenerated. Suite: 209 passed.
+A review of those commits by the same vendor found three of the sentences
+still too broad: F-02's PR text (the format check comes before the key
+lookup), F-03's claim (user-initiated actions only), and F-04's cost (it falls
+on checks that reach scrypt). Each got one more commit on its branch.
+`reports/fix-branches.*` and the README's summary were regenerated. Suite:
+209 passed.
 
 ## 5. Verification
 

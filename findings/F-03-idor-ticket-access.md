@@ -65,7 +65,8 @@ them.
 
 ## The fix
 
-One rule, in `get_ticket`, which every action on a single ticket goes through:
+One rule, in `get_ticket`, which every user-initiated action on a single ticket
+goes through (the signed notifier webhook closes a ticket with no user, below):
 
 ```python
 def _may_access(user, owner_id):
@@ -94,7 +95,7 @@ See the exact change with `git diff --no-index vulnerable/tickets.py fixed/ticke
 
 ## What the fix does not cover
 
-- It relies on every action on a single ticket going through `get_ticket`. New code that queries
+- It relies on every user-initiated action on a single ticket going through `get_ticket`. New code that queries
   the tickets table directly would bypass it. No test here can prove that
   never happens. Code review and a rule such as "handlers never write SQL"
   are the control.

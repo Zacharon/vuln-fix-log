@@ -65,7 +65,7 @@ them.
 
 ## The fix
 
-One rule, in the one function every caller goes through:
+One rule, in `get_ticket`, which every action on a single ticket goes through:
 
 ```python
 def _may_access(user, owner_id):
@@ -78,8 +78,11 @@ if row is None or not _may_access(user, row["owner_id"]):
 
 The cause is a missing authorization decision, so the fix adds the decision
 at the point where the object is loaded. Attachments, exports and
-`close_ticket` did not need their own copies of the check, because they never
-touch a ticket except through `get_ticket`. A ticket that belongs to someone
+`close_ticket` did not need their own copies of the check, because each loads
+the ticket through `get_ticket` before acting; `close_ticket` then runs its own
+update on the id that call returned. `list_tickets` loads no single ticket and
+applies the same rule in its own query: customers see their own tickets,
+agents see all. A ticket that belongs to someone
 else returns the same error as one that does not exist, so the reply does not
 confirm which ids are in use.
 
@@ -91,7 +94,7 @@ See the exact change with `git diff --no-index vulnerable/tickets.py fixed/ticke
 
 ## What the fix does not cover
 
-- It relies on every caller going through `get_ticket`. New code that queries
+- It relies on every action on a single ticket going through `get_ticket`. New code that queries
   the tickets table directly would bypass it. No test here can prove that
   never happens. Code review and a rule such as "handlers never write SQL"
   are the control.

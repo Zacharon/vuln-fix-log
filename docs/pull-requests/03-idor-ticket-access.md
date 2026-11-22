@@ -24,8 +24,9 @@ F-03 fixed:      every ticket bob does not own came back as NotFound
 ## The fix
 
 `fixed/tickets.py`: `get_ticket` now requires the caller to own the ticket or
-to be an agent. The check sits in the one function every caller goes through,
-so attachments, exports and closing are covered by the same line. A ticket
+to be an agent. The check sits in the function every action on a single
+ticket goes through, so attachments, exports and closing are covered by the
+same line; `list_tickets` applies the same rule in its own query. A ticket
 that belongs to someone else returns the same `NotFound` as a missing one.
 
 ## How it was verified
@@ -47,7 +48,7 @@ that belongs to someone else returns the same `NotFound` as a missing one.
 
 ## What this does not cover
 
-The fix depends on every caller loading tickets through `get_ticket`. New
+The fix depends on every action on a single ticket loading it through `get_ticket`. New
 code that queries the table directly would bypass it. The path traversal in
 attachment names (F-05) still reaches other users' files on this branch,
 because it passes the ownership check. That is a separate fix. The other

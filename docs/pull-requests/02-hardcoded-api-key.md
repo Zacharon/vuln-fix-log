@@ -22,10 +22,11 @@ F-02 fixed:      no key in current source; a webhook signed with the key from ol
 ## The fix
 
 `fixed/webhooks.py`: the key is read from the `TICKETDESK_NOTIFY_API_KEY`
-environment variable on every call. With no key, or one shorter than 32
-characters, every callback is refused with `ConfigurationError`. There is no
-default value to fall back to. A signature that is not ASCII text is refused
-as `InvalidSignature` before the comparison.
+environment variable on every call. A signature that is not ASCII text is
+refused as `InvalidSignature` first. A callback that gets past that check and
+finds no key, or one shorter than 32 characters, is refused with
+`ConfigurationError`. Either way it is refused, and there is no default value
+to fall back to.
 
 ## How it was verified
 

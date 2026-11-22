@@ -22,8 +22,8 @@ F-05 fixed:      0 of 4 traversal attempts worked; all were refused
 
 ## The fix
 
-`fixed/attachments.py`: the ticket's folder must be a real directory at its
-expected place, `storage_root / ticket_id`, and the attachment's resolved
+`fixed/attachments.py`: the ticket folder's path must resolve to its
+expected place, `storage_root / ticket_id` (a symlinked folder is refused), and the attachment's resolved
 path must sit directly inside it. The check is on where the path really
 lands, not on which characters the name contains. Read, write and list all go
 through it, and `save` checks the folder before creating it.

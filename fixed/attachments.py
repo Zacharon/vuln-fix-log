@@ -8,10 +8,13 @@ from .tickets import get_ticket
 
 
 def _ticket_dir(storage_dir, ticket_id):
-    """The ticket's folder, which must be a real directory at its expected place.
+    """The ticket's folder path, which must resolve to its expected place.
 
     F-05 fix. The expected place is <resolved storage root>/<ticket id>. A
     folder that is itself a symlink resolves somewhere else and is refused.
+    The folder need not exist yet (save creates it) and is not checked to be
+    a directory here; reading through a path that is not one fails, and
+    listing it returns nothing.
     """
     root = Path(storage_dir).resolve()
     expected = root / str(ticket_id)

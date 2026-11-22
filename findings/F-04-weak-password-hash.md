@@ -114,8 +114,10 @@ See the exact change with `git diff --no-index vulnerable/auth.py fixed/auth.py`
   re-hash-on-login path that does not exist yet.
 - Login returns early for an unknown username, so response time reveals
   whether a username exists.
-- Each login now costs about 128 MiB for a moment. Unthrottled login attempts
-  could be used to exhaust memory. Rate limiting covers that too.
+- Each password check now costs about 128 MiB for a moment. A login for an
+  unknown username returns before any hashing (the bullet above), so the cost
+  falls on attempts against real usernames. Unthrottled attempts could still
+  be used to exhaust memory. Rate limiting covers that too.
 
 ## Regression test
 

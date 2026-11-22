@@ -77,3 +77,16 @@ def test_limit_the_leaked_key_still_works_if_nobody_rotates_it(sandbox_for):
     result = exploit.run(unrotated)
     assert result.succeeded
     assert "old source" in result.detail
+
+
+@pytest.mark.parametrize(
+    "signature",
+    ["café" + "0" * 60, "0" * 63 + "١", None, b"0" * 64, 64],
+    ids=["non-ascii", "non-ascii-digit", "none", "bytes", "int"],
+)
+def test_a_signature_that_is_not_ascii_text_is_an_invalid_signature(fixed, signature):
+    """Follow-up review, 2026-11-22: these raised a bare TypeError from
+    hmac.compare_digest instead of InvalidSignature, a TicketdeskError."""
+    with pytest.raises(fixed.variant.errors.InvalidSignature):
+        fixed.variant.webhooks.handle_webhook(fixed.conn, RESOLVED, signature)
+    assert fixed.ticket_status(1) == "open"

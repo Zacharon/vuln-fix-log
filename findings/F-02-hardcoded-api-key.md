@@ -98,6 +98,12 @@ forked and kept forever. Moving the key to deployment configuration separates
 the two. Failing closed matters as much as the move: a fallback such as
 `os.environ.get(NAME, "dev-key")` would bring a hardcoded key straight back.
 
+A signature that is not ASCII text (bytes, `None`, a non-ASCII character) is
+refused as `InvalidSignature` before the comparison. Without that check
+`hmac.compare_digest` raised a bare `TypeError`, which still refused the
+callback but not as one of the app's own errors (found in a review on
+2026-11-22).
+
 See the exact change with `git diff --no-index vulnerable/webhooks.py fixed/webhooks.py`.
 
 ## What the fix does not cover
@@ -127,4 +133,5 @@ See the exact change with `git diff --no-index vulnerable/webhooks.py fixed/webh
   requires the same exploit to succeed against the old code.
 - `tests/test_f02_hardcoded_api_key.py` checks that the fixed source holds no
   key literal, that the app fails closed with no key or a short one, that a
-  correctly signed callback still works, and the two rotation cases above.
+  correctly signed callback still works, the two rotation cases above, and
+  that a signature which is not ASCII text is an `InvalidSignature`.

@@ -36,6 +36,10 @@ def sign(body):
 
 
 def handle_webhook(conn, body, signature):
+    # A signature is hex text. Anything else (bytes, None, non-ASCII) is a bad
+    # signature, refused like any other, not a TypeError from compare_digest.
+    if not isinstance(signature, str) or not signature.isascii():
+        raise InvalidSignature("webhook signature must be ASCII hex text")
     if not hmac.compare_digest(sign(body), signature):
         raise InvalidSignature("webhook signature does not match")
     try:

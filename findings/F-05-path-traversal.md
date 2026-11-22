@@ -63,8 +63,10 @@ F-03 alone does not stop it.
 
 ## The fix
 
-The ticket's folder must be a real directory at its expected place, and the
-attachment's resolved path must sit directly inside it. The current code in
+The ticket folder's path must resolve to its expected place, so a folder that
+is a symlink is refused, and the attachment's resolved path must sit directly
+inside it. The folder is not required to exist or to be a directory at that
+point: saving creates it, and reading a path that is not a directory fails. The current code in
 `fixed/attachments.py`:
 
 ```python

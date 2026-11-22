@@ -24,7 +24,8 @@ F-02 fixed:      no key in current source; a webhook signed with the key from ol
 `fixed/webhooks.py`: the key is read from the `TICKETDESK_NOTIFY_API_KEY`
 environment variable on every call. With no key, or one shorter than 32
 characters, every callback is refused with `ConfigurationError`. There is no
-default value to fall back to.
+default value to fall back to. A signature that is not ASCII text is refused
+as `InvalidSignature` before the comparison.
 
 ## How it was verified
 
@@ -34,7 +35,8 @@ default value to fall back to.
   `pending-fixes/F-02-hardcoded-api-key` turns it into a required pass.
 - `python -m pytest tests/test_f02_hardcoded_api_key.py`: no key literal in
   the fixed source, fail-closed with no key or a short key, a correctly
-  signed callback still works, the leaked key is refused after rotation.
+  signed callback still works, the leaked key is refused after rotation, a
+  signature that is not ASCII text is an `InvalidSignature`.
 - `python -m pytest`: the whole suite.
 - `python scripts/scan_compare.py`: gitleaks `generic-api-key` reports
   `vulnerable/webhooks.py` and no longer reports `fixed/webhooks.py`.

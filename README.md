@@ -1,13 +1,25 @@
 # vuln-fix-log
 
 A small Python and SQLite helpdesk app with six security flaws planted in it,
-and for each flaw: an exploit that works, a fix for the cause, and a test
-that runs the same exploit against the old code and the new code.
+and for each flaw: a demonstration that the old code still has the problem, a
+fix for the cause, and a test that the new code refuses the same input.
 
-The point is that every claim here can be run. "I fixed the SQL injection"
-is a sentence. `test_exploit[F-01-vulnerable]` passing and
-`test_exploit[F-01-fixed]` passing is evidence: the attack works on the old
-code and is refused by the new code.
+## For a QA reviewer
+
+This repository is a worked example, not a production helpdesk and not a
+claim that the flaws were found in someone else's software. What it does
+show, in a form you can run locally, is:
+
+- A written report per finding in `findings/` (where it is, how it was
+  found, impact, the fix, what the fix does not cover, and the tests).
+- Automated checks that a claim can fail, including negative controls in
+  `tests/`.
+- Python (pytest) and a small SQLite app, which is relevant if you want to
+  see Python testing comfort.
+
+The flaws were planted. All data is synthetic. Do not deploy `vulnerable/`,
+do not expose it to a network, and do not copy code from it.
+
 
 > **Warning: `vulnerable/` is unsafe on purpose.** It contains working SQL
 > injection, command injection, path traversal, an authorization bypass, a
@@ -26,10 +38,14 @@ code and is refused by the new code.
   someone else's software.
 - All data is synthetic: users, tickets, passwords and the API key. The key
   in `vulnerable/webhooks.py` was generated for this demo and unlocks nothing.
-- **Not yet run on GitHub.** Nothing has been pushed, so the CI workflow has
-  never run there. Everything below was run locally: all of it on Windows,
-  and the demo and tests also on Linux under WSL. There is no status badge
-  because there is no status yet.
+- **GitHub Actions has not been confirmed to have run on this repository.**
+  This README claims no passing CI run and includes no Actions badge and
+  no Actions results. Evidence recorded here is from local runs: all of
+  it on Windows, and the demo and tests also on Linux under WSL, as
+  recorded in DIRECTION.md and the committed reports. The repository is
+  public, and [pull request #1](https://github.com/Zacharon/vuln-fix-log/pull/1)
+  ("Document administrative remediation records") was merged on December 1,
+  2026.
 
 ## Run it
 
@@ -93,7 +109,7 @@ flowchart TD
     A["Find<br/>scanner output or code reading"] --> B["Prove<br/>exploits/fNN_*.py succeeds on vulnerable/"]
     B --> C["Fix the cause<br/>one module in fixed/, one branch"]
     C --> D["Verify<br/>same exploit is refused by fixed/"]
-    D --> E["Keep it fixed<br/>tests/test_exploits.py and tests/test_fNN_*.py in CI"]
+    D --> E["Keep it fixed<br/>tests/test_exploits.py and tests/test_fNN_*.py in the test suite"]
     D --> F["Check the claim can fail<br/>negative controls"]
     F --> G["exploit must still succeed on vulnerable/"]
     F --> H["scanner gate must fail on vulnerable/"]
@@ -155,7 +171,7 @@ own pull request. The generated summary under Findings gives each branch's
 commit count. The pull request texts are committed
 in [docs/pull-requests/](docs/pull-requests/), and
 [docs/pull-requests/README.md](docs/pull-requests/README.md) has the commands
-to push the branches and open them. None of that has been run.
+to push the branches and open them. The documented commands to push those fix branches and open those pull requests should be treated as not confirmed in this draft, except for merged pull request #1, which is documentation rather than one of the per-fix branches.
 
 `python scripts/check_fix_branches.py` extracts each branch from git, runs
 that branch's own `demo.py`, and requires that the branch refuses its own
@@ -175,7 +191,7 @@ control in the test suite:
 | Trivy and gitleaks report nothing in `fixed/` | Both must flag a provider-shaped token generated at run time (`test_negative_control_secret_scanners_fire_on_a_provider_shaped_token`) |
 | Committed reports are current | An edited report must be detected (`test_negative_control_a_stale_report_is_detected`) |
 | Each branch fixes exactly one flaw | Every wrong branch shape the check knows must be reported (`test_negative_control_each_way_a_branch_can_be_wrong_is_reported`), including a real branch that changes a file and then reverts it (`test_negative_control_a_change_and_its_revert_is_rejected_on_a_real_branch`) |
-| Recording a review keeps CI green, and only a valid one does | Each malformed review-status line must be rejected (`test_negative_control_a_bad_review_status_is_rejected`) |
+| Recording a review keeps the local checks passing, and only a valid one does | Each malformed review-status line must be rejected (`test_negative_control_a_bad_review_status_is_rejected`) |
 | `demo.py` exits 0 only when results are as expected | A flipped result must give exit code 1 (`test_negative_control_demo_exits_1_when_an_exploit_gets_through`) |
 
 ## CI
@@ -184,8 +200,8 @@ control in the test suite:
 scanner job with pinned, checksum-verified gitleaks and Trivy. In that job
 findings in `vulnerable/` are expected and compared with the committed
 report, and any finding in `fixed/` fails the build. Actions are pinned to
-commit ids and the token is read-only. The workflow passes `actionlint`.
-**It has not yet run on GitHub.**
+commit ids and the token is read-only. The workflow file is written to pass `actionlint` when that check is run locally.
+**This workflow has not been confirmed to have run on GitHub. This README claims no passing CI run, includes no Actions badge, and reports no Actions results.**
 
 ## Known limits
 

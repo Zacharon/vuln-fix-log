@@ -1,8 +1,9 @@
 # Opening the six fixes as pull requests
 
-Nothing in this repository has been pushed. This page is the command list for
-the owner to run after creating the GitHub repository. No script here pushes
-or opens anything.
+`main`, `vulnerable-baseline` and the six fix branches are pushed to GitHub.
+The six fix pull requests have not been opened yet. This page lists the
+commands that push the branches and open them. No script here pushes or opens
+anything.
 
 ## What exists locally
 
@@ -77,13 +78,13 @@ with that output, so the list cannot drift from the branches.
   regenerating the branch report.
 - **The planted key is in the push.** `vulnerable/webhooks.py` contains the
   synthetic key on purpose. It has a made-up prefix and matches no provider
-  format in GitHub's documented push-protection patterns, so the push is
-  expected to go through. This has not been tested, because nothing has been
-  pushed. If the push is blocked, GitHub prints the reason and a link to
-  allow that one secret.
-- **CI has not run on GitHub.** The workflow runs for `main`, the baseline
-  and every fix branch on push, and again for each pull request. The first
-  run is the first real test of it on Ubuntu.
+  format in GitHub's documented push-protection patterns. The branches were
+  pushed with the key in them and the push was not blocked. If a later push
+  is blocked, GitHub prints the reason and a link to allow that one secret.
+- **CI has run once on GitHub**, on `main` at commit `c0317b4`, and passed
+  ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920)). The workflow also runs for the baseline and
+  every fix branch on push, and again for each pull request. It has not run
+  on those yet.
 - **Do not delete the fix branches after merging.** The check on `main`
   looks for all six. If you merge the pull requests into
   `vulnerable-baseline`, that branch stops being a baseline in anything but

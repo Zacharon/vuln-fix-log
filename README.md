@@ -4,22 +4,17 @@ A small Python and SQLite helpdesk app with six security flaws planted in it,
 and for each flaw: a demonstration that the old code still has the problem, a
 fix for the cause, and a test that the new code refuses the same input.
 
-## For a QA reviewer
+## How to review this
 
 This repository is a worked example, not a production helpdesk and not a
-claim that the flaws were found in someone else's software. What it does
-show, in a form you can run locally, is:
+claim that the flaws were found in someone else's software. To check it:
 
-- A written report per finding in `findings/` (where it is, how it was
-  found, impact, the fix, what the fix does not cover, and the tests).
-- Automated checks that a claim can fail, including negative controls in
-  `tests/`.
-- Python (pytest) and a small SQLite app, which is relevant if you want to
-  see Python testing comfort.
-
-The flaws were planted. All data is synthetic. Do not deploy `vulnerable/`,
-do not expose it to a network, and do not copy code from it.
-
+- Read a finding report in `findings/`: where the flaw is, how it was found,
+  its impact, the fix, what the fix does not cover, and the tests.
+- Run `python demo.py` to see each exploit succeed on `vulnerable/` and get
+  refused by `fixed/`.
+- Look at the negative controls in `tests/`, listed under
+  [Checks that can fail](#checks-that-can-fail).
 
 > **Warning: `vulnerable/` is unsafe on purpose.** It contains working SQL
 > injection, command injection, path traversal, an authorization bypass, a
@@ -38,12 +33,13 @@ do not expose it to a network, and do not copy code from it.
   someone else's software.
 - All data is synthetic: users, tickets, passwords and the API key. The key
   in `vulnerable/webhooks.py` was generated for this demo and unlocks nothing.
-- **GitHub Actions has not been confirmed to have run on this repository.**
-  This README claims no passing CI run and includes no Actions badge and
-  no Actions results. Evidence recorded here is from local runs: all of
-  it on Windows, and the demo and tests also on Linux under WSL, as
-  recorded in DIRECTION.md and the committed reports. The repository is
-  public, and [pull request #1](https://github.com/Zacharon/vuln-fix-log/pull/1)
+- **GitHub Actions has run once.** The `ci` workflow ran on 2026-11-22
+  against commit `c0317b4`, started by hand, and all three jobs passed:
+  tests on Python 3.11 and 3.13, and the scanner and gate job
+  ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920)). Commits after it change documentation only.
+  The other evidence here is from local runs: all of it on Windows, and
+  the demo and tests also on Linux under WSL, as recorded in DIRECTION.md
+  and the committed reports. The repository is public, and [pull request #1](https://github.com/Zacharon/vuln-fix-log/pull/1)
   ("Document administrative remediation records") was merged on December 1,
   2026.
 
@@ -171,7 +167,10 @@ own pull request. The generated summary under Findings gives each branch's
 commit count. The pull request texts are committed
 in [docs/pull-requests/](docs/pull-requests/), and
 [docs/pull-requests/README.md](docs/pull-requests/README.md) has the commands
-to push the branches and open them. The documented commands to push those fix branches and open those pull requests should be treated as not confirmed in this draft, except for merged pull request #1, which is documentation rather than one of the per-fix branches.
+to push the branches and open them. The six fix branches and
+`vulnerable-baseline` are pushed to GitHub. Pull requests for the fixes have
+not been opened. The one merged pull request, #1, is documentation, not one
+of the fix branches.
 
 `python scripts/check_fix_branches.py` extracts each branch from git, runs
 that branch's own `demo.py`, and requires that the branch refuses its own
@@ -201,7 +200,9 @@ scanner job with pinned, checksum-verified gitleaks and Trivy. In that job
 findings in `vulnerable/` are expected and compared with the committed
 report, and any finding in `fixed/` fails the build. Actions are pinned to
 commit ids and the token is read-only. The workflow file is written to pass `actionlint` when that check is run locally.
-**This workflow has not been confirmed to have run on GitHub. This README claims no passing CI run, includes no Actions badge, and reports no Actions results.**
+It has run once on GitHub, on `main` at commit `c0317b4` on 2026-11-22, and
+passed ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920)). It has not run on the fix branches or on a
+pull request.
 
 ## Known limits
 

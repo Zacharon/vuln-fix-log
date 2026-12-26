@@ -33,10 +33,13 @@ claim that the flaws were found in someone else's software. To check it:
   someone else's software.
 - All data is synthetic: users, tickets, passwords and the API key. The key
   in `vulnerable/webhooks.py` was generated for this demo and unlocks nothing.
-- **GitHub Actions has run once.** The `ci` workflow ran on 2026-11-22
-  against commit `c0317b4`, started by hand, and all three jobs passed:
-  tests on Python 3.11 and 3.13, and the scanner and gate job
-  ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920)). Commits after it change documentation only.
+- **GitHub Actions has only run when started by hand.** The `ci` workflow
+  passed on `main` on 2026-11-22
+  ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920))
+  and on 2026-12-23
+  ([run 51274787154](https://github.com/Zacharon/vuln-fix-log/actions/runs/51274787154)):
+  tests on Python 3.11 and 3.13, and the scanner and gate job. The pushes in
+  between did not start it, and the cause is not known.
   The other evidence here is from local runs: all of it on Windows, and
   the demo and tests also on Linux under WSL, as recorded in DIRECTION.md
   and the committed reports. The repository is public, and [pull request #1](https://github.com/Zacharon/vuln-fix-log/pull/1)
@@ -200,9 +203,8 @@ scanner job with pinned, checksum-verified gitleaks and Trivy. In that job
 findings in `vulnerable/` are expected and compared with the committed
 report, and any finding in `fixed/` fails the build. Actions are pinned to
 commit ids and the token is read-only. The workflow file is written to pass `actionlint` when that check is run locally.
-It has run once on GitHub, on `main` at commit `c0317b4` on 2026-11-22, and
-passed ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920)). It has not run on the fix branches or on a
-pull request.
+It has passed twice on `main`, started by hand both times (runs linked at the
+top). It has not run on the fix branches or on a pull request.
 
 ## Known limits
 

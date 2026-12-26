@@ -421,24 +421,25 @@ What was observed, and where:
   injection exploit ran through `sh` there, and the symlink test ran.
 - **`python scripts/check_cwe.py`** exited 0 against CWE content version 4.21.
 - **`actionlint`** 1.7.12 reported nothing for the workflow.
+- **GitHub Actions (Ubuntu 26.04), on [pull request #2](https://github.com/Zacharon/vuln-fix-log/pull/2),
+  2026-12-26** ([run 52025653319](https://github.com/Zacharon/vuln-fix-log/actions/runs/52025653319)).
+  198 passed and 6 skipped on Python 3.11.18, and the same on 3.13.18. The
+  scanner job downloaded gitleaks and Trivy, both checksums matched, the
+  Linux result matched the report made on Windows, and all six fix branches
+  were `ready`.
+- **Push protection.** GitHub accepted the push with the synthetic key in
+  `vulnerable/webhooks.py`.
 
-These counts are observations at commit `5e59321`, not generated text. They
-go stale when tests are added. The commands in the table are the check.
+The local counts are observations at commit `5e59321` and the GitHub counts at
+commit `f221cf0`, not generated text. They go stale when tests are added. The
+commands in the table are the check.
 
 Not verified:
 
-- **Nothing has run on GitHub.** The workflow passes `actionlint` and its
-  commands were run locally, but the workflow itself has never executed. The
-  download-and-checksum step for gitleaks and Trivy has not run anywhere: the
-  checksums were read from the release files, the download was not rehearsed.
-- **Push protection.** Whether GitHub accepts the push with the synthetic key
-  in `vulnerable/webhooks.py` is a reading of the documentation, not a test.
-- **gitleaks and Trivy on Linux.** The scanner comparison was produced on
-  Windows. CI compares the Linux result with the committed report, so a
-  difference would show up as a failed first run. The six scanner tests were
-  skipped in the Linux run for the same reason.
-- **Python 3.13 on Linux.** CI runs 3.11 and 3.13 on Ubuntu. Locally the
-  suite ran on 3.11 and 3.13 on Windows and on 3.12 on Linux.
+- **The fix branches on GitHub.** The workflow is set to run for each of them
+  on push and has not run on any. Their results above are local.
+- **Why earlier pushes started nothing.** The pushes to `main` before
+  2026-12-26 did not start the workflow. The cause is not known.
 - **No human review.** See section 3.
 
 ## 6. Out of scope

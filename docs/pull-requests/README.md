@@ -81,10 +81,13 @@ with that output, so the list cannot drift from the branches.
   format in GitHub's documented push-protection patterns. The branches were
   pushed with the key in them and the push was not blocked. If a later push
   is blocked, GitHub prints the reason and a link to allow that one secret.
-- **CI has run once on GitHub**, on `main` at commit `c0317b4`, and passed
-  ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920)). The workflow also runs for the baseline and
-  every fix branch on push, and again for each pull request. It has not run
-  on those yet.
+- **CI has passed on GitHub**, on `main`
+  ([run 45018416920](https://github.com/Zacharon/vuln-fix-log/actions/runs/45018416920),
+  [run 51274787154](https://github.com/Zacharon/vuln-fix-log/actions/runs/51274787154))
+  and on a pull request
+  ([run 52025653319](https://github.com/Zacharon/vuln-fix-log/actions/runs/52025653319)).
+  The workflow is also set to run for the baseline and every fix branch on
+  push. It has not run on those branches yet.
 - **Do not delete the fix branches after merging.** The check on `main`
   looks for all six. If you merge the pull requests into
   `vulnerable-baseline`, that branch stops being a baseline in anything but
